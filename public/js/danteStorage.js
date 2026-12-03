@@ -141,15 +141,16 @@ class DanteStorage {
             localStorage.setItem('dante_session_token', finalToken);
 
             if (user) {
-                const studentId = user.estudiante || user.email?.split('@')[0] || 'estudiante';
+                const rawSid = user.estudiante || user.email?.split('@')[0] || 'estudiante';
+                const studentId = String(rawSid).toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80) || 'estudiante';
                 // Si cambia de cuenta en el mismo navegador, no heredar progreso ajeno.
                 try {
                     if (typeof window !== 'undefined' && window.DanteStudentId
                         && typeof window.DanteStudentId.ensureIsolatedSession === 'function') {
                         window.DanteStudentId.ensureIsolatedSession(studentId);
                     } else {
-                        const prev = String(localStorage.getItem('dante_student_id') || '').toLowerCase().split('@')[0];
-                        const next = String(studentId || '').toLowerCase().split('@')[0];
+                        const prev = String(localStorage.getItem('dante_student_id') || '').toLowerCase().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
+                        const next = String(studentId || '').toLowerCase().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
                         if (prev && next && prev !== next) {
                             [
                                 'dante_exam_progress', 'dante_sesion_pausada', 'dante_fallidas_ledger_v2',

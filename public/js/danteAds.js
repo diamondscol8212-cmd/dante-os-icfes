@@ -94,15 +94,25 @@
     }, 2500);
   }
 
+  function esPagoFallback() {
+    try {
+      if (window.DantePlanSala && typeof window.DantePlanSala.esPago === 'function') {
+        return window.DantePlanSala.esPago();
+      }
+      const p = String(localStorage.getItem('dante_plan') || localStorage.getItem('dante_user_plan') || localStorage.getItem('dante_plan_tier') || '').toUpperCase();
+      return p.includes('PRO') || p.includes('SUPER') || p.includes('MASTER') || p.includes('SIN_ADS') || p.includes('NO_ADS');
+    } catch (e) {
+      return false;
+    }
+  }
+
   async function mostrarInterstitial(seguir, rotulo) {
     if (typeof seguir !== 'function') return;
     // Plan de pago: nunca mostrar anuncio (doble seguro; DantePlanSala también omite).
-    try {
-      if (window.DantePlanSala && typeof window.DantePlanSala.esPago === 'function' && window.DantePlanSala.esPago()) {
-        seguir();
-        return;
-      }
-    } catch (e) {}
+    if (esPagoFallback()) {
+      seguir();
+      return;
+    }
     const ok = await inicializar();
     if (!ok) {
       modalWeb(seguir, rotulo);

@@ -8,7 +8,7 @@ const MATERIA = 'recorrido_sala';
 const AREAS = ['matematicas', 'lectura_critica', 'ciencias_naturales', 'sociales_ciudadanas', 'ingles'];
 
 function alumnoDe(raw) {
-  return String(raw || '').toLowerCase().trim().split('@')[0];
+  return String(raw || '').toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
 }
 
 function vacio() {
@@ -17,6 +17,7 @@ function vacio() {
     puntos: 0,
     medallas: 0,
     esperaHasta: null,
+    esperaRefuerzoHasta: null,
     dia: null,
     bloquesHoy: 0,
     refuerzosHoy: 0,
@@ -38,12 +39,14 @@ function sanear(raw) {
   base.refuerzosHoy = Math.min(2, Math.max(0, Math.round(Number(src.refuerzosHoy) || 0)));
   const espera = Date.parse(src.esperaHasta);
   base.esperaHasta = Number.isFinite(espera) ? new Date(espera).toISOString() : null;
+  const esperaRef = Date.parse(src.esperaRefuerzoHasta);
+  base.esperaRefuerzoHasta = Number.isFinite(esperaRef) ? new Date(esperaRef).toISOString() : base.esperaHasta;
   const tarea = src.tarea;
   if (tarea && typeof tarea === 'object' && AREAS.includes(String(tarea.area || ''))) {
     base.tarea = {
       area: String(tarea.area),
       nombre: String(tarea.nombre || tarea.area).slice(0, 40),
-      hecha: false
+      hecha: Boolean(tarea.hecha)
     };
   }
   return base;
@@ -61,7 +64,7 @@ async function leer(alumno) {
 }
 
 router.get('/recorrido', async (req, res) => {
-  const alumno = alumnoDe(req.query.studentId || req.headers['x-student-id']);
+  const alumno = alumnoDe(req.query.studentId || req.query.estudiante || req.headers['x-student-id']);
   if (!alumno) return res.status(400).json({ ok: false, error: 'Falta el estudiante.' });
   const previa = await leer(alumno);
   if (previa.error) return res.status(500).json({ ok: false, error: previa.error.message });
@@ -70,7 +73,7 @@ router.get('/recorrido', async (req, res) => {
 });
 
 router.post('/recorrido', async (req, res) => {
-  const alumno = alumnoDe(req.body?.studentId || req.headers['x-student-id']);
+  const alumno = alumnoDe(req.body?.studentId || req.body?.estudiante || req.headers['x-student-id']);
   if (!alumno) return res.status(400).json({ ok: false, error: 'Falta el estudiante.' });
   const estado = sanear(req.body?.estado);
   const previa = await leer(alumno);

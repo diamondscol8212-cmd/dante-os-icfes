@@ -8,7 +8,7 @@
   function aliasEstudiante(raw) {
     const texto = String(raw || '').trim().toLowerCase();
     if (!texto) return '';
-    return texto.split('@')[0].replace(/[^a-z0-9._-]/g, '').slice(0, 80);
+    return texto.split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
   }
 
   function idAlumno() {

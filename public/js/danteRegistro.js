@@ -1,7 +1,7 @@
 /* Cada letra confirmada se guarda al momento. Si no hay red, queda en el celular. */
 (function () {
   function limpiarId(id) {
-    return String(id || '').toLowerCase().trim().split('@')[0];
+    return String(id || '').toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
   }
 
   function idAlumno() {

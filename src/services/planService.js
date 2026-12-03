@@ -15,7 +15,7 @@ export async function verificarPlanEstudianteSeguro(req, studentIdClean = null) 
 
     // 1. Extraer identificador del estudiante si no viene provisto
     const student = studentIdClean || req.user?.id || req.user?.email || req.body?.studentId || req.body?.student_id || 'estudiante_invitado';
-    const cleanId = String(student).toLowerCase().trim().split('@')[0];
+    const cleanId = String(student).toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
 
     // 2. Si el usuario viene autenticado en JWT req.user
     let planEnJwt = false;
@@ -33,31 +33,38 @@ export async function verificarPlanEstudianteSeguro(req, studentIdClean = null) 
     if (!planEnJwt && cleanId !== 'estudiante_invitado' && cleanId !== 'estudiante_demo') {
         try {
             let timer;
-            const dbPromise = supabase
-                .from('usuarios')
-                .select('user_plan, plan_vencimiento, arquetipo')
-                .or(`email.eq.${cleanId},document_id.eq.${cleanId}`)
-                .maybeSingle();
+            const dbPromise = Promise.all([
+                supabase
+                    .from('progreso_estudiantes')
+                    .select('plan, mision_activa')
+                    .eq('estudiante', cleanId)
+                    .eq('materia', 'saber_11')
+                    .maybeSingle(),
+                supabase
+                    .from('usuarios')
+                    .select('arquetipo')
+                    .eq('document_id', cleanId)
+                    .maybeSingle()
+            ]);
 
             const timeoutPromise = new Promise(resolve => {
-                timer = setTimeout(() => resolve({ data: null, error: 'DB_TIMEOUT' }), 800);
+                timer = setTimeout(() => resolve([null, null]), 800);
                 if (timer && typeof timer.unref === 'function') timer.unref();
             });
 
-            const { data } = await Promise.race([
-                dbPromise.then(res => { clearTimeout(timer); return res; }).catch(() => ({ data: null })),
+            const [progRes, usrRes] = await Promise.race([
+                dbPromise.then(res => { clearTimeout(timer); return res; }).catch(() => [null, null]),
                 timeoutPromise
             ]);
 
-            if (data) {
-                if (data.user_plan) {
-                    planCandidato = String(data.user_plan).toUpperCase().trim();
-                } else if (data.arquetipo && data.arquetipo.startsWith('PLAN_')) {
-                    planCandidato = data.arquetipo.includes('SUPER') ? 'SUPER_PRO' : 'PRO';
-                }
-                if (data.plan_vencimiento) {
-                    fechaVencimiento = data.plan_vencimiento;
-                }
+            const progData = progRes && progRes.data;
+            const usrData = usrRes && usrRes.data;
+            if (progData && progData.plan) {
+                planCandidato = String(progData.plan).toUpperCase().trim();
+                const venc = progData.mision_activa && progData.mision_activa.plan_vencimiento;
+                if (venc) fechaVencimiento = venc;
+            } else if (usrData && usrData.arquetipo && usrData.arquetipo.startsWith('PLAN_')) {
+                planCandidato = usrData.arquetipo.includes('SUPER') ? 'SUPER_PRO' : 'PRO';
             }
         } catch (e) {
             console.warn("⚠️ [PLAN SERVICE]: No se pudo consultar plan en DB para:", cleanId, e.message);
@@ -68,7 +75,7 @@ export async function verificarPlanEstudianteSeguro(req, studentIdClean = null) 
 
     // 5. Sanitizar candidato
     const candUpper = String(planCandidato).toUpperCase().trim();
-    const esProCandidato = candUpper.includes('PRO') || candUpper.includes('SUPER') || candUpper.includes('MASTER');
+    const esProCandidato = candUpper.includes('PRO') || candUpper.includes('SUPER') || candUpper.includes('MASTER') || candUpper.includes('SIN_ADS') || candUpper.includes('NO_ADS');
 
     if (!esProCandidato) {
         return { plan: 'EXPLORADOR', esPro: false, expirado: false, fechaVencimiento: null };
@@ -89,7 +96,7 @@ export async function verificarPlanEstudianteSeguro(req, studentIdClean = null) 
     }
 
     return {
-        plan: candUpper.includes('SUPER') ? 'SUPER_PRO' : 'PRO',
+        plan: candUpper.includes('SUPER') ? 'SUPER_PRO' : (candUpper.includes('SIN_ADS') || candUpper.includes('NO_ADS') ? candUpper : 'PRO'),
         esPro: true,
         expirado: false,
         fechaVencimiento

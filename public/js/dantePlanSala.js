@@ -20,7 +20,18 @@
         return CapacidadDiariaManager.isPro();
       }
     } catch (e) {}
-    const plan = String(localStorage.getItem('dante_plan') || localStorage.getItem('dante_user_plan') || '').toUpperCase();
+    let userPlan = '';
+    try {
+      const u = JSON.parse(localStorage.getItem('dante_user') || 'null');
+      if (u && u.plan) userPlan = String(u.plan);
+    } catch (e) {}
+    const plan = String(
+      localStorage.getItem('dante_plan')
+      || localStorage.getItem('dante_user_plan')
+      || localStorage.getItem('dante_plan_tier')
+      || userPlan
+      || ''
+    ).toUpperCase();
     return plan.includes('PRO') || plan.includes('SUPER') || plan.includes('MASTER') || plan.includes('SIN_ADS') || plan.includes('NO_ADS');
   }
 
@@ -38,8 +49,28 @@
     try { localStorage.setItem(OFERTA_KEY, hoy()); } catch (e) {}
   }
 
+  function hayExamenEnCurso() {
+    if (window.isExamActive) return true;
+    if (document.documentElement.classList.contains('dante-diagnostic-direct')) return true;
+    try {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get('launch') === 'diagnostic' || q.get('action') === 'start_diag') return true;
+    } catch (e) {}
+    try {
+      if (localStorage.getItem('dante_diagnostico_en_curso') === 'true') return true;
+      const pausa = JSON.parse(localStorage.getItem('dante_sesion_pausada') || 'null');
+      if (pausa && pausa.misionData) return true;
+    } catch (e) {}
+    const ws = document.getElementById('viewWorkspace');
+    if (ws && !ws.classList.contains('hidden') && ws.style.display !== 'none') return true;
+    const hm = document.getElementById('viewHackeaMente');
+    if (hm && !hm.classList.contains('hidden') && hm.style.display !== 'none') return true;
+    return false;
+  }
+
   function ofrecerAlEntrar() {
     if (esPago()) return;
+    if (hayExamenEnCurso()) return;
     let vista = '';
     try { vista = localStorage.getItem(OFERTA_KEY) || ''; } catch (e) {}
     if (vista === hoy()) return;

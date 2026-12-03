@@ -57,7 +57,7 @@ export async function obtenerMisionDiaria(req, res) {
     } else {
       rawStudentId = req.body?.studentId || req.body?.student_id || req.headers?.['x-student-id'] || req.query?.studentId || ("student_guest_" + crypto.randomBytes(4).toString('hex'));
     }
-    const cleanStudentId = String(rawStudentId).toLowerCase().trim().split('@')[0].replace(/[^a-z0-9._-]/g, '').slice(0, 80);
+    const cleanStudentId = String(rawStudentId).toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
 
     let isDiagnostic = Boolean(
       req.body?.isDiagnostic === true || 
@@ -367,7 +367,7 @@ export async function completarMisionDiaria(req, res) {
     } else {
       rawStudentId = body.studentId || body.student_id || body.estudiante || req.headers?.['x-student-id'] || "student_demo_01";
     }
-    const studentClean = String(rawStudentId).toLowerCase().trim().split('@')[0].replace(/[^a-z0-9._-]/g, '').slice(0, 80);
+    const studentClean = String(rawStudentId).toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
     const studentName = reqUser.nombre || reqUser.name || body.studentName || body.nombre || "Estudiante";
     const institutionId = req.tenantId || reqUser.institution_id || body.institution_id || req.headers?.['x-institution-id'] || "dante_enterprise";
 

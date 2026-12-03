@@ -5,7 +5,7 @@ import { supabase } from '../../supabaseClient.js';
 export function aliasEstudiante(raw) {
   const texto = String(raw || '').trim().toLowerCase();
   if (!texto) return '';
-  return texto.split('@')[0].replace(/[^a-z0-9._-]/g, '').slice(0, 80);
+  return texto.split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -250,12 +250,19 @@ export async function registrarSesionExpediente(alias, payload = {}) {
       area: String(r.area || r.materia || '').toLowerCase(),
       letra: String(r.letra || r.opcionSeleccionada || '').toUpperCase(),
       tipo: payload.tipo || 'MISION_DIARIA',
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
+      recuperacion: r.recuperacion === true || undefined,
+      excluir_score: r.excluir_score === true || r.excluirDeScore === true || undefined,
+      origen_acierto: r.origen_acierto || r.origenAcierto || undefined,
+      peso_acierto: Number(r.pesoProyeccion || r.peso_acierto) > 0
+        ? Number(r.pesoProyeccion || r.peso_acierto)
+        : undefined,
+      habiaFalladoAntes: r.habiaFalladoAntes === true || undefined
     };
   }).filter((r) => r.item_original && !/^item_\d+$/i.test(r.item_original) && !/^preun_/i.test(r.item_original));
 
   // Última respuesta gana. Clave = item_original (nunca UUID solo).
-  // REPASO_FALLIDAS: marca recuperado sin voltear el fallo original (no infla brecha).
+  // Acierto tras fallo: NUNCA pisa el fallo con peso 1.0 (post_explicacion 0.35 / post_refuerzo 0.25).
   const esRepasoFallidas = familiaTipoSesion(tipoNuevo) === 'REPASO_FALLIDAS';
   const mapaItems = new Map();
   itemsPrev.forEach((x) => {
@@ -264,26 +271,41 @@ export async function registrarSesionExpediente(alias, payload = {}) {
   });
   nuevosItems.forEach((item) => {
     const prev = mapaItems.get(item.item_original);
-    if (esRepasoFallidas && item.correcta === true && prev && prev.correcta === false) {
+    const habiaFallado = (prev && prev.correcta === false) || (prev && prev.recuperado === true);
+    const esRecup = esRepasoFallidas
+      || item.recuperacion === true
+      || item.excluir_score === true
+      || (item.correcta === true && habiaFallado);
+    if (esRecup && item.correcta === true && prev && prev.correcta === false) {
+      const origen = esRepasoFallidas ? 'post_refuerzo' : 'post_explicacion';
       mapaItems.set(item.item_original, {
         ...prev,
         recuperado: true,
         recuperado_at: item.timestamp,
-        tipo_recuperacion: 'REPASO_FALLIDAS',
+        tipo_recuperacion: origen,
+        origen_acierto: origen,
+        peso_acierto: esRepasoFallidas ? 0.25 : 0.35,
         excluir_score: true,
         timestamp: item.timestamp
       });
       return;
     }
-    if (esRepasoFallidas && item.correcta === true) {
+    if (esRecup && item.correcta === true) {
+      const origen = esRepasoFallidas ? 'post_refuerzo' : (item.origen_acierto || 'post_explicacion');
       mapaItems.set(item.item_original, {
         ...item,
         recuperado: true,
-        excluir_score: true
+        excluir_score: true,
+        origen_acierto: origen,
+        peso_acierto: esRepasoFallidas ? 0.25 : 0.35
       });
       return;
     }
-    mapaItems.set(item.item_original, item);
+    mapaItems.set(item.item_original, {
+      ...item,
+      origen_acierto: item.correcta ? (item.origen_acierto || 'primer_intento') : undefined,
+      peso_acierto: item.correcta ? 1 : undefined
+    });
   });
   const mezclados = Array.from(mapaItems.values());
 
@@ -292,18 +314,29 @@ export async function registrarSesionExpediente(alias, payload = {}) {
     histTheta.push(Math.round(Number(payload.theta) * 1000) / 1000);
   }
 
+  const basePrev = Number(fila && fila.baseline_proyeccion);
+  let baselineNuevo = fila && fila.baseline_proyeccion;
+  if (!esRepasoFallidas && Number.isFinite(Number(payload.puntaje))) {
+    baselineNuevo = Math.round(Number(payload.puntaje));
+  } else if (esRepasoFallidas && Number.isFinite(Number(payload.puntaje)) && Number.isFinite(basePrev)) {
+    // Cliente ya aplicó ~35% del alza. Tope de seguridad: máx +40 pts por sesión de repaso.
+    const propuesto = Math.round(Number(payload.puntaje));
+    baselineNuevo = Math.max(basePrev, Math.min(propuesto, basePrev + 40));
+  }
+
   const sesion = {
     id: String(payload.misionId || `ses_${Date.now()}`).slice(0, 80),
     tipo: payload.tipo || 'MISION_DIARIA',
     created_at: new Date().toISOString(),
-    puntaje: esRepasoFallidas ? null : (payload.puntaje == null ? null : Number(payload.puntaje)),
-    theta: esRepasoFallidas ? null : (payload.theta == null ? null : Number(payload.theta)),
-    sem: esRepasoFallidas ? null : (payload.sem == null ? null : Number(payload.sem)),
+    puntaje: payload.puntaje == null ? null : Number(payload.puntaje),
+    theta: esRepasoFallidas ? (fila && fila.theta_global) : (payload.theta == null ? null : Number(payload.theta)),
+    sem: esRepasoFallidas ? (fila && fila.sem_global) : (payload.sem == null ? null : Number(payload.sem)),
     aciertos: Number(payload.aciertos) || 0,
     total: Number(payload.total) || 0,
     precisionPorcentaje: payload.precisionPorcentaje == null ? null : Number(payload.precisionPorcentaje),
     precisionPorArea: payload.precisionPorArea || {},
-    sin_efecto_brecha: esRepasoFallidas || undefined
+    credito_parcial_repaso: esRepasoFallidas || undefined,
+    sin_efecto_brecha_pleno: esRepasoFallidas || undefined
   };
   const histSesiones = Array.isArray(fila && fila.historial_sesiones) ? fila.historial_sesiones.slice() : [];
   const histSinDup = fusionarHistorialSesiones(histSesiones, [sesion]);
@@ -314,16 +347,14 @@ export async function registrarSesionExpediente(alias, payload = {}) {
     estudiante_id: estudiante,
     materia: 'saber_11',
     email: String(payload.email || (fila && fila.email) || `${estudiante}@danteos.edu.co`).trim().toLowerCase(),
-    // Repaso de fallidas: limpia pendientes, no mueve proyección / theta global.
+    // Repaso: theta global se conserva; baseline solo con crédito parcial (si viene puntaje).
     theta_global: esRepasoFallidas
       ? (fila && fila.theta_global)
       : (Number.isFinite(Number(payload.theta)) ? Number(payload.theta) : (fila && fila.theta_global)),
     sem_global: esRepasoFallidas
       ? (fila && fila.sem_global)
       : (Number.isFinite(Number(payload.sem)) ? Number(payload.sem) : (fila && fila.sem_global)),
-    baseline_proyeccion: esRepasoFallidas
-      ? (fila && fila.baseline_proyeccion)
-      : (Number.isFinite(Number(payload.puntaje)) ? Math.round(Number(payload.puntaje)) : (fila && fila.baseline_proyeccion)),
+    baseline_proyeccion: baselineNuevo,
     preguntas_respondidas: preguntasPrev + (esRepasoFallidas ? 0 : nuevosItems.length),
     items_respondidos: mezclados.slice(-4000),
     historial_theta: histTheta,
@@ -376,17 +407,20 @@ export async function guardarSimulacroOficial(alias, payload) {
   const mapaItems = new Map();
   const prevItems = Array.isArray(fila && fila.items_respondidos) ? fila.items_respondidos : [];
   prevItems.forEach((x) => {
-    const id = String((x && (x.item_id || x.item_original || x.id)) || '').trim();
+    const id = String((x && (x.item_original || x.item_id || x.id)) || '').trim();
     if (id) mapaItems.set(id, x);
   });
   (Array.isArray(payload.respuestas) ? payload.respuestas : []).forEach((r) => {
     const id = String((r && (r.id || r.itemId || r.item_id)) || '').trim();
     if (!id || /^item_\d+$/i.test(id) || /^preun_/i.test(id)) return;
     if (typeof r.correcto !== 'boolean' && typeof r.correcta !== 'boolean') return;
+    const prevItem = mapaItems.get(id);
+    const esOk = r.correcto === true || r.correcta === true;
     mapaItems.set(id, {
       item_original: id,
-      item_id: id,
-      correcta: r.correcto === true || r.correcta === true,
+      item_id: (prevItem && prevItem.item_id) || idEstableLocal(id),
+      correcta: esOk,
+      recuperado: Boolean(prevItem && prevItem.recuperado && esOk) || undefined,
       area: String((r && (r.area || r.materia)) || '').toLowerCase(),
       letra: String((r && (r.letra || r.opcionSeleccionada)) || '').toUpperCase().slice(0, 1),
       tipo: 'SIMULACRO_COMPLETO',
@@ -421,10 +455,8 @@ export async function guardarSimulacroOficial(alias, payload) {
     theta_global: null,
     sem_global: null,
     baseline_proyeccion: null,
-    preguntas_respondidas: 0,
     racha_dias: 0,
     plan: 'EXPLORADOR',
-    items_respondidos: [],
     onboarding_completed: true
   }).select('simulacro_oficial').maybeSingle();
   if (ins.error) return { ok: false, error: ins.error.message };
@@ -756,12 +788,33 @@ export async function guardarSnapshotCliente(alias, snapshotRaw = {}) {
     if (!prev || (v.total || 0) >= (prev.total || 0)) areaMerged[k] = v;
   });
 
+  const prevTemas = (prevCliente && prevCliente.temasRefuerzo) || {};
+  const newTemas = snap.temasRefuerzo || {};
+  const hechosMerged = { ...(prevTemas.hechos || {}), ...(newTemas.hechos || {}) };
+  const pendMap = new Map();
+  (Array.isArray(prevTemas.pendientes) ? prevTemas.pendientes : []).forEach((p) => {
+    if (p && p.id && !hechosMerged[p.id]) pendMap.set(p.id, p);
+  });
+  (Array.isArray(newTemas.pendientes) ? newTemas.pendientes : []).forEach((p) => {
+    if (!p || !p.id || hechosMerged[p.id]) return;
+    const old = pendMap.get(p.id);
+    if (!old || (p.ts || 0) >= (old.ts || 0)) pendMap.set(p.id, p);
+  });
+  const temasMerged = (pendMap.size || Object.keys(hechosMerged).length)
+    ? {
+      pendientes: Array.from(pendMap.values()).slice(0, 80),
+      hechos: hechosMerged,
+      updatedAt: String(newTemas.updatedAt || prevTemas.updatedAt || new Date().toISOString()).slice(0, 40)
+    }
+    : undefined;
+
   mision.dante_cliente = {
     ...snap,
     score: snap.score != null ? snap.score : (prevCliente && prevCliente.score),
     racha,
     areaConteo: areaMerged,
     history: histMerged.slice(0, 40),
+    temasRefuerzo: temasMerged,
     updatedAt: new Date(Math.max(newTs, prevTs, Date.now())).toISOString()
   };
 

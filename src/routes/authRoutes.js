@@ -153,7 +153,7 @@ router.post('/register-secure-user', async (req, res) => {
         // Desactivación temporal del bloqueo por fecha de nacimiento/menor de edad para acceso rápido
         const isMinor = false;
         const accountStatus = 'active_approved';
-        const studentIdClean = emailClean.split('@')[0].replace(/[^a-z0-9_]/g, '');
+        const studentIdClean = emailClean.split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
         const finalNombre = nombreClean || studentIdClean;
 
         // 1. Inserción con blindaje defensivo si faltan columnas extendidas en la tabla 'usuarios'
@@ -429,7 +429,8 @@ router.post('/login-perimetral', async (req, res) => {
         }
 
         const userRole = (role_target || usuario.rol || 'estudiante').toLowerCase().trim();
-        const studentAlias = usuario.email ? usuario.email.split('@')[0] : (usuario.document_id || identifierClean);
+        const studentAlias = String(usuario.email ? usuario.email.split('@')[0] : (usuario.document_id || identifierClean))
+            .toLowerCase().trim().replace(/[^a-z0-9_-]/g, '').slice(0, 80);
 
         let arquetipoRegistrado = usuario.arquetipo || null;
         let esOnboardingCompletadoEnDB = usuario.onboarding_completed === true || Boolean(usuario.arquetipo);
@@ -565,7 +566,8 @@ router.post('/complete-onboarding', async (req, res) => {
         const tenantClean = String(institution_id || "colegio_sandbox_default").toLowerCase().trim();
         const rawEmail = email || (studentId && studentId.includes('@') ? studentId : `${studentId || 'estudiante'}@danteos.edu.co`);
         const emailClean = String(rawEmail).toLowerCase().trim();
-        const studentAlias = String(studentId || emailClean.split('@')[0]).toLowerCase().trim();
+        const studentAlias = String(studentId || emailClean.split('@')[0])
+            .toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
         const arquetipoNombre = arquetipo || "Estratega Reflexivo S2";
 
         // Cifrado criptográfico AES-256-GCM de datos psicométricos sensibles
@@ -602,7 +604,7 @@ router.post('/complete-onboarding', async (req, res) => {
         const previoRuta = await supabase
             .from('progreso_estudiantes')
             .select('id')
-            .eq('estudiante', studentAlias.split('@')[0])
+            .eq('estudiante', studentAlias)
             .eq('materia', 'saber_11')
             .maybeSingle();
         const datosRuta = {
@@ -675,9 +677,10 @@ const ejecutarHardDeleteARCO = async (req, res) => {
 
         console.log(`⚖️ [DERECHO AL OLVIDO ARCO]: Ejecutando Hard Delete en cascada para titular [${targetIdentifier}] (Solicitado por: ${userEmail})...`);
 
-        const studentAlias = targetIdentifier.includes('@') ? targetIdentifier.split('@')[0] : targetIdentifier;
+        const studentAlias = (targetIdentifier.includes('@') ? targetIdentifier.split('@')[0] : targetIdentifier)
+            .toLowerCase().trim().replace(/[^a-z0-9_-]/g, '').slice(0, 80);
         const safeTarget = String(targetIdentifier).replace(/[^a-zA-Z0-9@._-]/g, '');
-        const safeAlias = String(studentAlias).replace(/[^a-zA-Z0-9@._-]/g, '');
+        const safeAlias = String(studentAlias).replace(/[^a-zA-Z0-9_-]/g, '');
 
         // 1. Eliminación en usuarios
         const { error: _errUsuarios } = await supabase
@@ -835,7 +838,7 @@ function areasDelExpediente(items) {
 router.get('/meta', async (req, res) => {
     try {
         const crudo = String(req.query.estudiante || req.query.studentId || '').trim().toLowerCase();
-        const alias = crudo.split('@')[0].replace(/[^a-z0-9._-]/g, '').slice(0, 80);
+        const alias = crudo.split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
         if (!alias) return res.status(400).json({ success: false, error: 'Falta el estudiante.' });
 
         const correo = `${alias}@danteos.edu.co`;
@@ -911,10 +914,11 @@ router.get('/meta', async (req, res) => {
             preguntas,
             sesiones,
             serie,
-            dias: actividad.dias,
-            desde: actividad.desde,
-            hasta: actividad.hasta,
+            dias: proceso.dias,
+            desde: proceso.desde,
+            hasta: proceso.hasta,
             onboarding_completed: Boolean(fila && fila.onboarding_completed),
+            plan: (fila && fila.plan) || 'EXPLORADOR',
             simulacro,
             historial_simulacros: Array.isArray(fila && fila.historial_simulacros) ? fila.historial_simulacros : []
         });
@@ -932,7 +936,7 @@ router.post('/onboarding/complete', async (req, res) => {
         }
 
         const safeId = String(candidate).trim().toLowerCase();
-        const safeAlias = safeId.includes('@') ? safeId.split('@')[0] : safeId;
+        const safeAlias = (safeId.includes('@') ? safeId.split('@')[0] : safeId).replace(/[^a-z0-9_-]/g, '').slice(0, 80);
         const safeEmail = safeId.includes('@') ? safeId : `${safeAlias}@danteos.edu.co`;
 
         const updateData = {
@@ -1181,7 +1185,7 @@ const ejecutarLogout = (req, res) => {
 router.get('/sesion', verifyToken, (req, res) => {
     const u = req.user || {};
     const email = String(u.email || '').toLowerCase();
-    const estudiante = String(u.estudiante || (email ? email.split('@')[0] : '')).replace(/[^a-z0-9_]/g, '');
+    const estudiante = String(u.estudiante || (email ? email.split('@')[0] : '')).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 80);
     const token = (req.cookies && (req.cookies.dante_jwt_token || req.cookies.token)) || '';
     if (!email && !estudiante) return res.status(401).json({ ok: false });
     return res.json({

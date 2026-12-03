@@ -1,4 +1,7 @@
 // 📦 src/services/bank/index.js - Consolidador Maestro General
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { reactivosMatematicas } from './matematicas.js';
 import { reactivosLecturaCritica } from './lectura_critica.js';
 import { reactivosCienciasNaturales } from './ciencias_naturales.js';
@@ -235,3 +238,51 @@ export const BANCO_COMPLETO = balancearColeccion([
     const conRepaso = { ...conAyuda, repaso: repasoConcreto(conAyuda) };
     return embeberGraficaItem(enriquecerAyudaItem(pulirItemEnunciado(conRepaso)));
 });
+
+// Incorporar expansión AAA (gen2_* en public/bancoPreguntas.json) para paridad 1:1 cliente/servidor.
+try {
+    const __bankDir = path.dirname(fileURLToPath(import.meta.url));
+    const jsonPath = path.join(__bankDir, '..', '..', '..', 'public', 'bancoPreguntas.json');
+    if (fs.existsSync(jsonPath)) {
+        const rawJson = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+        if (Array.isArray(rawJson)) {
+            const yaEnBanco = new Set(BANCO_COMPLETO.map((it) => String(it && it.id || '')));
+            rawJson.forEach((raw) => {
+                const id = String(raw && raw.id || '').trim();
+                if (!id || yaEnBanco.has(id)) return;
+                yaEnBanco.add(id);
+                const area = String(raw.area || raw.materia || '').toLowerCase().trim();
+                const opts = Array.isArray(raw.opciones_respuesta)
+                    ? raw.opciones_respuesta
+                    : (Array.isArray(raw.opciones) ? raw.opciones : []);
+                const correcta = String(raw.correcta || raw.ok || '').trim().toUpperCase();
+                const sub = String(raw.sub_competencia || raw.sub || 'general').toLowerCase().trim();
+                BANCO_COMPLETO.push({
+                    ...raw,
+                    id,
+                    target_exam: 'SABER_11',
+                    carrera_objetivo: null,
+                    area,
+                    area_general: area,
+                    materia: raw.materia || area,
+                    sub_competencia: sub,
+                    sub,
+                    pregunta_texto: raw.pregunta_texto || raw.texto || '',
+                    texto: raw.pregunta_texto || raw.texto || '',
+                    opciones_respuesta: opts,
+                    opciones: opts,
+                    correcta,
+                    ok: correcta,
+                    a: Number(raw.a) || 1.2,
+                    b: Number.isFinite(Number(raw.b)) ? Number(raw.b) : 0.0,
+                    c: Number.isFinite(Number(raw.c)) ? Number(raw.c) : 0.25,
+                    esEscrito: raw.es_escrito !== undefined ? Boolean(raw.es_escrito) : true,
+                    fuente: raw.source || 'expansion_gen2_aaa',
+                    calibracion_status: 'calibrado'
+                });
+            });
+        }
+    }
+} catch (err) {
+    console.warn('⚠️ [BANK INDEX]: No se pudo cargar expansión desde public/bancoPreguntas.json:', err.message);
+}

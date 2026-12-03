@@ -194,7 +194,7 @@
           const u = sesion.user;
           const sid = u.estudiante || (u.email ? u.email.split('@')[0] : null) || u.id;
           if (sid) {
-            this.studentId = String(sid).toLowerCase().trim();
+            this.studentId = String(sid).toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
             this.studentName = u.nombre || u.name || 'Estudiante';
             this.planTier = String(u.plan || u.planTier || 'EXPLORADOR').toUpperCase();
           }
@@ -205,12 +205,12 @@
               const parsed = JSON.parse(storedUser);
               const sid = parsed.estudiante || parsed.id || parsed.studentId || parsed.email;
               if (sid) {
-                this.studentId = String(sid).split('@')[0].toLowerCase().trim();
+                this.studentId = String(sid).split('@')[0].toLowerCase().trim().replace(/[^a-z0-9_-]/g, '').slice(0, 80);
                 this.studentName = parsed.nombre || parsed.name || 'Estudiante';
                 this.planTier = (parsed.plan || parsed.planTier || 'EXPLORADOR').toUpperCase();
               }
             } else {
-              this.studentId = storedUser.split('@')[0].toLowerCase().trim();
+              this.studentId = storedUser.split('@')[0].toLowerCase().trim().replace(/[^a-z0-9_-]/g, '').slice(0, 80);
               this.studentName = localStorage.getItem('dante_student_name') || 'Estudiante';
             }
           } else {
@@ -244,6 +244,16 @@
                 if (data.fecha) localStorage.setItem('dante_pacto_fecha_texto', data.fecha);
                 if (data.calendario) localStorage.setItem('dante_pacto_calendario', data.calendario);
                 if (data.proyeccion != null) localStorage.setItem('dante_score_proyectado', String(data.proyeccion));
+                if (data.plan) {
+                  const pSrv = String(data.plan).toUpperCase().trim();
+                  if (pSrv.includes('PRO') || pSrv.includes('SUPER') || pSrv.includes('MASTER') || pSrv.includes('SIN_ADS') || pSrv.includes('NO_ADS')) {
+                    localStorage.setItem('dante_plan', pSrv);
+                    localStorage.setItem('dante_user_plan', pSrv);
+                    localStorage.setItem('dante_plan_tier', pSrv);
+                    this.planTier = pSrv;
+                    if (typeof this.actualizarUIBadgesPlan === 'function') this.actualizarUIBadgesPlan(pSrv);
+                  }
+                }
                 if (data.simulacro && typeof data.simulacro === 'object') {
                   try {
                     const local = JSON.parse(localStorage.getItem('dante_simulacro_largo') || 'null');
@@ -269,14 +279,9 @@
           }
         } catch (e) {}
 
-        const plan = localStorage.getItem('dante_plan_tier') || localStorage.getItem('dante_user_plan');
-        const pactoTiempo = localStorage.getItem('dante_pacto_tiempo');
+        const plan = localStorage.getItem('dante_plan') || localStorage.getItem('dante_user_plan') || localStorage.getItem('dante_plan_tier');
         if (plan) {
           this.planTier = String(plan).toUpperCase();
-        } else if (pactoTiempo === 'ALTO_RENDIMIENTO_PRO') {
-          this.planTier = 'PRO';
-        } else if (pactoTiempo === 'BASE_FREE') {
-          this.planTier = 'FREE';
         }
       } catch (err) {
         console.warn('🪐 [DANTE HUB ENGINE]: Advertencia cargando identidad:', err.message);
@@ -294,7 +299,7 @@
       }
 
       if (!this.studentId) {
-        this.cargarIdentidadEstudiante();
+        this.cargarIdentidad();
       }
       if (!this.studentId) {
         const cleanId = 'student_' + Math.random().toString(36).substring(2, 10);
@@ -435,8 +440,22 @@
           }
           sessionStorage.removeItem('dante_is_diagnostic');
           localStorage.removeItem('dante_is_diagnostic');
+          document.documentElement.classList.remove('dante-diagnostic-direct');
         } catch (eYa) {}
         this.pendingStartAfterFetch = false;
+        window.isExamActive = false;
+        const viewWsYa = document.getElementById('viewWorkspace');
+        const viewGwYa = document.getElementById('viewGateway');
+        if (viewWsYa) {
+          viewWsYa.classList.remove('active');
+          viewWsYa.classList.add('hidden');
+          viewWsYa.style.display = 'none';
+        }
+        if (viewGwYa) {
+          viewGwYa.classList.remove('hidden');
+          viewGwYa.classList.add('active');
+          viewGwYa.style.display = 'flex';
+        }
         console.log('🛡️ [DANTE HUB]: Diagnóstico ya hecho en servidor. No se vuelve a abrir.');
         if (!Array.isArray(data.reactivos) || !data.reactivos.length) {
           this.consultarMisionDiaria(this.targetTrack);
@@ -2090,7 +2109,8 @@
      * Actualiza el badge del Plan en el HUD (FREE vs PRO)
      */
     actualizarUIBadgesPlan(planTier) {
-      const isPro = String(planTier).toUpperCase().includes('PRO');
+      const upperPlan = String(planTier || '').toUpperCase();
+      const isPro = upperPlan.includes('PRO') || upperPlan.includes('SUPER') || upperPlan.includes('MASTER') || upperPlan.includes('SIN_ADS') || upperPlan.includes('NO_ADS');
       this.planTier = isPro ? 'PRO' : 'FREE';
       const lblPlan = document.getElementById('lblHeaderCapacidadStatus');
       const badgePlan = document.getElementById('uiHudPlanBadgeUnico');

@@ -866,11 +866,16 @@
             localStorage.setItem("dante_session_token", finalToken);
 
             // 3. Sincronizar datos de usuario (siempre string JSON para evitar [object Object])
-            const studentId = cleanUser.estudiante || cleanUser.email?.split('@')[0] || "estudiante";
+            const rawSid = cleanUser.estudiante || cleanUser.email || "estudiante";
+            const studentId = String(rawSid).toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80) || "estudiante";
+            cleanUser.estudiante = studentId;
             localStorage.setItem("dante_active_student", studentId);
             localStorage.setItem("dante_student_id", studentId);
             localStorage.setItem("dante_student_name", cleanUser.nombre || studentId);
-            localStorage.setItem("dante_user_plan", cleanUser.plan || "EXPLORADOR");
+            const planLimpio = String(cleanUser.plan || "EXPLORADOR").toUpperCase();
+            localStorage.setItem("dante_plan", planLimpio);
+            localStorage.setItem("dante_user_plan", planLimpio);
+            localStorage.setItem("dante_plan_tier", planLimpio);
             localStorage.setItem("dante_user", JSON.stringify(cleanUser));
             try {
                 const viva = {
@@ -1411,7 +1416,7 @@
                 if (btnIcon) btnIcon.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-slate-950"></i>`;
                 if (btn) btn.disabled = true;
 
-                const studentIdClean = rawEmail.split('@')[0].replace(/[^a-z0-9_]/g, '');
+                const studentIdClean = rawEmail.split('@')[0].replace(/[^a-z0-9_-]/g, '');
 
                 try {
                     const resp = await fetch(`${HOST_URL}/api/auth/register-secure-user`, {
@@ -1467,7 +1472,7 @@
                     if (btnIcon) btnIcon.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-950"></i>`;
 
                     setTimeout(() => {
-                        window.location.href = "onboarding.html?entrada=1&v=c-1.3.145";
+                        window.location.href = "onboarding.html?entrada=1&v=c-1.3.148";
                     }, 800);
 
                 } catch (err) {
@@ -1497,7 +1502,7 @@
                 if (btnIcon) btnIcon.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-slate-950"></i>`;
                 if (btn) btn.disabled = true;
 
-                const studentIdClean = rawEmail.split('@')[0].replace(/[^a-z0-9_]/g, '');
+                const studentIdClean = rawEmail.split('@')[0].replace(/[^a-z0-9_-]/g, '');
 
                 try {
                     const resp = await fetch(`${HOST_URL}/api/auth/login-perimetral`, {
@@ -1545,7 +1550,7 @@
 
                     setTimeout(() => {
                         if (!isCompleted) {
-                            window.location.href = "onboarding.html?entrada=1&v=c-1.3.145";
+                            window.location.href = "onboarding.html?entrada=1&v=c-1.3.148";
                         } else {
                             window.location.href = "index.html";
                         }
@@ -1569,7 +1574,7 @@
                     guardarSesionDante("", userObj, false);
 
                     setTimeout(() => {
-                        window.location.href = "onboarding.html?entrada=1&v=c-1.3.145";
+                        window.location.href = "onboarding.html?entrada=1&v=c-1.3.148";
                     }, 400);
                 }
             }
@@ -1692,7 +1697,7 @@
                                 console.warn("Aviso al recuperar sesión OAuth:", error.message);
                             }
                             if (session?.user) {
-                                const cleanEst = (session.user.email || "estudiante").split('@')[0].replace(/[^a-z0-9_]/g, '');
+                                const cleanEst = (session.user.email || "estudiante").split('@')[0].replace(/[^a-z0-9_-]/g, '');
                                 const userObj = {
                                     nombre: session.user.user_metadata?.full_name || cleanEst,
                                     email: session.user.email,
@@ -1710,7 +1715,7 @@
                                 }
                                 
                                 setTimeout(() => {
-                                    window.location.href = "onboarding.html?entrada=1&v=c-1.3.145";
+                                    window.location.href = "onboarding.html?entrada=1&v=c-1.3.148";
                                 }, 500);
                                 return;
                             }
@@ -1885,7 +1890,7 @@
 
                 // Si viene de OAuth o login activo, asegurar guardar sesión local si no existe
                 if (user && (!sesionGuardada || !sesionGuardada.token)) {
-                    const studentIdClean = (user.email || "estudiante").split('@')[0].replace(/[^a-z0-9_]/g, '');
+                    const studentIdClean = (user.email || "estudiante").split('@')[0].replace(/[^a-z0-9_-]/g, '');
                     const userObj = {
                         nombre: user.user_metadata?.full_name || user.email?.split('@')[0] || "Estudiante",
                         email: user.email,
@@ -1899,7 +1904,7 @@
                 }
 
                 // Enrutamiento: si ya completó calibración va al Dashboard (index.html), si es nuevo va a onboarding.html
-                const destino = yaCompletoOnboarding ? "index.html" : "onboarding.html?entrada=1&v=c-1.3.145";
+                const destino = yaCompletoOnboarding ? "index.html" : "onboarding.html?entrada=1&v=c-1.3.148";
                 console.info(`⚡ Redireccionando de forma segura a ${destino}...`);
                 
                 setTimeout(() => {
@@ -1963,7 +1968,7 @@
                     window.location.replace("index.html");
                     return;
                 } else {
-                    window.location.replace("onboarding.html?entrada=1&v=c-1.3.145");
+                    window.location.replace("onboarding.html?entrada=1&v=c-1.3.148");
                     return;
                 }
             }

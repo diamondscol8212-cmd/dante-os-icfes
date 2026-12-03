@@ -5,7 +5,7 @@ const MATERIA = 'vistos_sala';
 const TOPE = 4000;
 
 function idAlumno(estudiante) {
-  return String(estudiante || '').toLowerCase().trim().split('@')[0];
+  return String(estudiante || '').toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
 }
 
 export async function cargarVistos(estudiante) {

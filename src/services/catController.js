@@ -90,7 +90,7 @@ export async function procesarInteraccionEstudiante(req, res) {
             });
         }
 
-        const studentIdSaneado = String(studentId).toLowerCase().trim().split('@')[0];
+        const studentIdSaneado = String(studentId).toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
         
         const areaSaneada = sanitizarAreaMateria(areaGeneral);
 

@@ -51,8 +51,8 @@ window.PreunEngine = (function() {
         if (direct && direct !== 'estudiante' && direct !== 'student_demo_01' && direct !== 'preun_estudiante_v23') return direct;
         try {
             const user = JSON.parse(localStorage.getItem('dante_user') || '{}');
-            const email = String(user.email || '').toLowerCase();
-            if (email.includes('@')) return email.split('@')[0].replace(/[^a-z0-9_]/g, '');
+            const email = String(user.email || '').toLowerCase().trim();
+            if (email.includes('@')) return email.split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
         } catch (e) {}
         return '';
     }

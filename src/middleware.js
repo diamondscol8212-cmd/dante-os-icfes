@@ -57,7 +57,7 @@ export function generarTokenJWT(usuarioPayload) {
         role: roleNormalized,
         rol: roleNormalized,
         institution_id: instNormalized,
-        estudiante: usuarioPayload.estudiante || usuarioPayload.email?.split('@')[0] || String(userIdentifier).split('@')[0]
+        estudiante: String(usuarioPayload.estudiante || usuarioPayload.email?.split('@')[0] || String(userIdentifier).split('@')[0]).toLowerCase().trim().replace(/[^a-z0-9_-]/g, '').slice(0, 80)
     };
 
     return jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' });

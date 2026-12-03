@@ -101,10 +101,10 @@ router.post('/interactuar', optionalToken, async (req, res) => {
     if (req.user) {
         const userEmail = String(req.user.email || '').toLowerCase().trim();
         const userId = String(req.user.user_id || req.user.id || '').toLowerCase().trim();
-        const userEstudiante = String(req.user.estudiante || '').toLowerCase().trim();
+        const userEstudiante = String(req.user.estudiante || '').toLowerCase().trim().replace(/[^a-z0-9_-]/g, '').slice(0, 80);
         const userRole = String(req.user.role || req.user.rol || '').toLowerCase().trim();
-        const emailPrefix = userEmail.includes('@') ? userEmail.split('@')[0] : userEmail;
-        const targetPrefix = targetStudentId.includes('@') ? targetStudentId.split('@')[0] : targetStudentId;
+        const emailPrefix = (userEmail.includes('@') ? userEmail.split('@')[0] : userEmail).replace(/[^a-z0-9_-]/g, '').slice(0, 80);
+        const targetPrefix = (targetStudentId.includes('@') ? targetStudentId.split('@')[0] : targetStudentId).replace(/[^a-z0-9_-]/g, '').slice(0, 80);
 
         const isOwner = (
             targetStudentId === userEmail ||
@@ -211,7 +211,7 @@ router.get('/gemelo/:id', optionalToken, async (req, res) => {
         }
 
         // Procesar y sanitizar el ID del estudiante
-        const studentIdSaneado = String(studentIdRaw).toLowerCase().trim().split('@')[0];
+        const studentIdSaneado = String(studentIdRaw).toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
 
         // 🛡️ CONTROL DE ACCESO DEFENSIVO (RBAC & PROPIEDAD DE DATOS - LEY 1581 / GDPR):
         // Permite acceso a usuarios autenticados con permisos, perfiles de sesión activa, invitados y consultas sandbox.
@@ -234,7 +234,7 @@ router.get('/gemelo/:id', optionalToken, async (req, res) => {
             }
         } else {
             const userRole = String(req.user.role || req.user.rol || '').toLowerCase();
-            const userId = String(req.user.id || req.user.estudiante || req.user.email || req.user.user_id || '').toLowerCase().split('@')[0];
+            const userId = String(req.user.id || req.user.estudiante || req.user.email || req.user.user_id || '').toLowerCase().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
             const isStaff = ['rector', 'profesor', 'admin'].includes(userRole);
             const isOwner = userId === studentIdSaneado;
             const isSandboxAccess = Boolean(req.user.is_sandbox && isTargetSandbox);
@@ -1078,7 +1078,7 @@ router.post(['/diagnostico/guardar', '/diagnostico/save'], async (req, res) => {
             respuestas = []
         } = req.body;
 
-        const cleanStudent = String(studentId || '').trim().toLowerCase().split('@')[0];
+        const cleanStudent = String(studentId || '').trim().toLowerCase().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
         if (!cleanStudent || !Array.isArray(respuestas) || !respuestas.length) {
             return res.status(200).json({
                 success: false,
@@ -1172,6 +1172,7 @@ router.post('/vocacional/simular', optionalToken, async (req, res) => {
         const { _studentId, puntajeProyectado, universidadTarget, carrerasSeleccionadas } = req.body;
         
         // Comparador multi-carrera abierto para todos; el plan solo quita anuncios.
+        const esPro = true;
         const carrerasArray = Array.isArray(carrerasSeleccionadas) ? carrerasSeleccionadas : [carrerasSeleccionadas].filter(Boolean);
 
         const uniObj = BANCO_CORTES_UNIVERSIDADES[universidadTarget] || BANCO_CORTES_UNIVERSIDADES.ICFES_REGIONALES;
@@ -1337,6 +1338,7 @@ router.post('/pagos/webhook', async (req, res) => {
 
         if (['APPROVED', 'APPROVED_PAYMENT', 'SUCCESS', 'TRANSACTION.UPDATED'].includes(statusTx) && customerEmail) {
             const cleanEmail = String(customerEmail).toLowerCase().trim().replace(/[^a-zA-Z0-9@._-]/g, '');
+            const aliasPagador = cleanEmail.split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
             console.log(`✅ [PAYMENT WEBHOOK SUCCESS]: Transacción [${refTx}] APROBADA para usuario [${cleanEmail}]. Activando suscripción...`);
 
             try {
@@ -1347,6 +1349,13 @@ router.post('/pagos/webhook', async (req, res) => {
                         onboarding_completed: true
                     })
                     .eq('email', cleanEmail);
+                if (aliasPagador) {
+                    await supabase
+                        .from('progreso_estudiantes')
+                        .update({ plan: 'PRO', updated_at: new Date().toISOString() })
+                        .eq('estudiante', aliasPagador)
+                        .eq('materia', 'saber_11');
+                }
             } catch (dbErr) {
                 console.error("⚠️ [PAYMENT WEBHOOK ERROR DB]: Error actualizando usuario en Supabase:", dbErr.message);
             }

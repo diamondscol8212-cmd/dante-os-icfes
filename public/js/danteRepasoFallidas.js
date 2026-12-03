@@ -41,13 +41,13 @@
       localStorage.getItem('dante_active_student')
     ];
     for (let i = 0; i < directos.length; i++) {
-      const limpioId = String(directos[i] || '').toLowerCase().trim().split('@')[0];
+      const limpioId = String(directos[i] || '').toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
       if (limpioId && limpioId !== 'estudiante' && limpioId !== 'student_demo_01') return limpioId;
     }
     try {
       const usuario = JSON.parse(localStorage.getItem('dante_user') || 'null');
       const raw = usuario && (usuario.estudiante || usuario.email || usuario.id);
-      const limpioId = String(raw || '').toLowerCase().trim().split('@')[0];
+      const limpioId = String(raw || '').toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
       if (limpioId && limpioId !== 'estudiante') return limpioId;
     } catch (e) {}
     return '';

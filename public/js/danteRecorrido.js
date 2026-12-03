@@ -34,11 +34,15 @@
   }
 
   function alumno() {
+    if (window.DanteStudentId && typeof window.DanteStudentId.idAlumno === 'function') {
+      const a = window.DanteStudentId.idAlumno();
+      if (a) return a;
+    }
     return String(
       localStorage.getItem('dante_active_student')
       || localStorage.getItem('dante_student_id')
       || ''
-    ).split('@')[0];
+    ).toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
   }
 
   function leer() {

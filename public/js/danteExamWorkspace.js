@@ -705,12 +705,12 @@
       } catch (e) {}
       try {
         const u = JSON.parse(localStorage.getItem('dante_user') || 'null');
-        if (!alumno && u) alumno = String(u.estudiante || u.email || '').toLowerCase().trim().split('@')[0];
+        if (!alumno && u) alumno = String(u.estudiante || u.email || '').toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
         emailAlumno = String((u && u.email) || localStorage.getItem('dante_email') || '').trim().toLowerCase();
       } catch (e) {}
       if (!alumno) {
         alumno = String(localStorage.getItem('dante_student_id') || localStorage.getItem('dante_active_student') || '')
-          .toLowerCase().trim().split('@')[0];
+          .toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
       }
       if (alumno && alumno !== 'estudiante' && alumno !== 'student_demo_01') {
         try {
@@ -5895,7 +5895,10 @@
       sessionStorage.removeItem('dante_is_diagnostic');
       localStorage.removeItem('dante_is_diagnostic');
 
-      const studentId = localStorage.getItem('dante_student_id') || localStorage.getItem('dante_active_student') || 'student_demo_01';
+      const rawId = localStorage.getItem('dante_student_id') || localStorage.getItem('dante_active_student') || 'student_demo_01';
+      const studentId = (window.DanteStudentId && typeof window.DanteStudentId.canonical === 'function')
+        ? window.DanteStudentId.canonical(rawId)
+        : String(rawId).toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
       console.log(`🧭 [DANTE EXAM WORKSPACE]: Redirigiendo a perfil.html para estudiante=${studentId}...`);
       window.location.replace(`perfil.html?estudiante=${encodeURIComponent(studentId)}`);
     }
@@ -5953,6 +5956,27 @@
       sessionStorage.setItem('dante_exam_progress', serialized);
       localStorage.setItem('dante_exam_progress', serialized);
       localStorage.setItem('dante_exam_current_index', String(this.indexReactivoActivo));
+
+      // Resguardo continuo en localStorage ante recarga o cierre de app sin perder avance
+      try {
+        if (this.misionData && !this.misionData.esSimulacro && !this.misionData.esRepasoFallidas
+            && this.faseActual === 'REACTIVOS'
+            && (this.indexReactivoActivo > 0 || (Array.isArray(this.respuestasSesionActiva) && this.respuestasSesionActiva.length > 0))) {
+          const sesionResguardo = {
+            indexReactivo: this.indexReactivoActivo || 0,
+            indexReactivoActivo: this.indexReactivoActivo || 0,
+            totalReactivos: (this.misionData.reactivos && this.misionData.reactivos.length) || 10,
+            materia: window.AppState?.materia || (this.misionData.isDiagnostic ? 'diagnostico' : 'matematicas'),
+            targetTrack: (this.misionData && this.misionData.targetTrack) || activeTrack,
+            misionData: this.misionData,
+            respuestasSesionActiva: this.respuestasSesionActiva || [],
+            respuestasDilemas: this.respuestasDilemas || {},
+            isDiagnostic: Boolean(this.misionData.isDiagnostic),
+            timestamp: Date.now()
+          };
+          localStorage.setItem('dante_sesion_pausada', JSON.stringify(sesionResguardo));
+        }
+      } catch (eGuard) {}
     }
 
     /**
@@ -6425,6 +6449,21 @@
   } else {
     registrarListenersCabeceraSincrono();
   }
+
+  function flushResguardoExamen() {
+    try {
+      if (window.isExamActive && window.DanteExamWorkspace && window.DanteExamWorkspace.misionData
+          && !window.DanteExamWorkspace.misionData.esSimulacro
+          && typeof window.DanteExamWorkspace.guardarProgresoSesion === 'function') {
+        window.DanteExamWorkspace.guardarProgresoSesion();
+      }
+    } catch (eFlush) {}
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushResguardoExamen();
+  });
+  window.addEventListener('pagehide', flushResguardoExamen);
 
   window.vincularListenersCabeceraIncondicional = registrarListenersCabeceraSincrono;
 })();

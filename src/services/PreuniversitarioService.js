@@ -954,7 +954,7 @@ Responde ÚNICAMENTE con un arreglo JSON de objetos con la siguiente estructura 
             return { success: false, error: "Reactivo Preuniversitario no encontrado." };
         }
 
-        const studentClean = String(studentId || '').toLowerCase().trim().split('@')[0];
+        const studentClean = String(studentId || '').toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
         if (!studentClean || studentClean === 'preun_anon' || studentClean === 'preun_estudiante_v23' || studentClean === 'estudiante') {
             return { success: false, error: 'sin_alumno', persistedSQL: false };
         }

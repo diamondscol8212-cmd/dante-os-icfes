@@ -37,7 +37,7 @@ export async function obtenerGemeloEstudianteService(studentIdRaw) {
         throw new Error("Identificador de estudiante requerido.");
     }
 
-    const studentIdSaneado = String(studentIdRaw).toLowerCase().trim().split('@')[0];
+    const studentIdSaneado = String(studentIdRaw).toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
 
     const { data: progreso, error: progErr } = await supabase
         .from('progreso_estudiantes')

@@ -4,6 +4,12 @@ import { parametrosDeItem } from '../services/cat/bancoCalibrado.js';
 import { estimarHistorial } from '../services/cat/estimarEap.js';
 import { recordarVistos } from '../services/bank/vistosSala.js';
 import { juicioDeItem } from '../services/bank/calificarItem.js';
+import {
+  clasificarOrigenAcierto,
+  creditoParcialProyeccion,
+  PESO_ACIERTO_POST_EXPLICACION,
+  PESO_ACIERTO_POST_REFUERZO
+} from '../services/pesoAcierto.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -43,7 +49,7 @@ function alumnoDe(req, body) {
     .toLowerCase()
     .trim()
     .split('@')[0]
-    .replace(/[^a-z0-9._-]/g, '')
+    .replace(/[^a-z0-9_-]/g, '')
     .slice(0, 80);
 }
 
@@ -57,7 +63,7 @@ function normalizar(respuestas, tipo) {
     vistas.add(itemId);
     const area = String(r.area || r.materia || '').toLowerCase().replace(/\s+/g, '_');
     const ms = Number(r.ms) || 0;
-      nuevas.push({
+    nuevas.push({
       item_id: itemId,
       item_original: original,
       correcta: r.correcto,
@@ -67,8 +73,14 @@ function normalizar(respuestas, tipo) {
       c: r.c,
       tiempo: ms,
       letra: String(r.letra || r.opcionSeleccionada || '').toUpperCase(),
+      textoOpcion: String(r.textoOpcion || r.texto || r.opcionTexto || ''),
       timestamp: new Date().toISOString(),
-      tipo: tipo
+      tipo: tipo,
+      recuperacion: r.recuperacion === true || undefined,
+      excluir_score: r.excluir_score === true || r.excluirDeScore === true || undefined,
+      origen_acierto: r.origen_acierto || r.origenAcierto || undefined,
+      pesoProyeccion: Number(r.pesoProyeccion) > 0 ? Number(r.pesoProyeccion) : undefined,
+      habiaFalladoAntes: r.habiaFalladoAntes === true || undefined
     });
   });
   return nuevas;
@@ -126,7 +138,7 @@ export async function guardarRespuestas(req, res) {
     ]);
     const nuevas = normalizar(body.respuestas, tipo).map(conBanco).map((row) => {
       // No inventar fallo si el banco no califica: respeta el correcto del cliente.
-      const juicio = juicioDeItem(row.item_original, row.letra);
+      const juicio = juicioDeItem(row.item_original, row.letra, row.textoOpcion);
       if (juicio) return { ...row, correcta: juicio.esCorrecta === true };
       return row;
     });
@@ -195,8 +207,9 @@ export async function guardarRespuestas(req, res) {
       const k = claveItem(row);
       if (k) mapa.set(k, row);
     });
-    const esRecuperacionLote = String(tipo || '').toUpperCase() === 'REPASO_FALLIDAS'
-      || body.recuperacion === true;
+    const esRepasoFallidasLote = String(tipo || '').toUpperCase() === 'REPASO_FALLIDAS';
+    const esRecuperacionLote = esRepasoFallidasLote || body.recuperacion === true;
+    let pesoRecupLote = PESO_ACIERTO_POST_EXPLICACION;
     nuevas.forEach((row) => {
       const k = claveItem(row) || String(row.item_id || '');
       if (!k) return;
@@ -208,42 +221,68 @@ export async function guardarRespuestas(req, res) {
         if (prev.correcta === true && row.correcta === false) return;
       }
       const rowTipo = String(row.tipo || tipo || '').toUpperCase();
-      const esRecup = esRecuperacionLote
+      const habiaFalladoAntes = row.habiaFalladoAntes === true
+        || (prev && prev.correcta === false)
+        || (prev && prev.recuperado === true);
+      const cls = clasificarOrigenAcierto({
+        correcta: row.correcta === true,
+        habiaFalladoAntes,
+        esRepasoFallidas: esRepasoFallidasLote || rowTipo === 'REPASO_FALLIDAS',
+        tipo: rowTipo,
+        origen_acierto: row.origen_acierto
+      });
+      // Defensa: acierto tras fallo NUNCA pisa el fallo con peso pleno (aunque falte el flag).
+      const esRecup = cls.esRecuperacion
+        || esRecuperacionLote
         || rowTipo === 'REPASO_FALLIDAS'
         || row.recuperacion === true
-        || row.excluir_score === true;
-      // Acierto tras fallo: limpia fallida (recuperado) sin voltear el fallo en IRT.
+        || row.excluir_score === true
+        || (row.correcta === true && prev && prev.correcta === false);
       if (esRecup && row.correcta === true && prev && prev.correcta === false) {
+        if (cls.peso > 0 && cls.peso < pesoRecupLote) pesoRecupLote = cls.peso;
         mapa.set(k, {
           ...prev,
           recuperado: true,
           recuperado_at: row.timestamp || new Date().toISOString(),
-          tipo_recuperacion: rowTipo || 'REPASO_FALLIDAS',
+          tipo_recuperacion: cls.origen_acierto || rowTipo || 'post_explicacion',
+          origen_acierto: cls.origen_acierto || 'post_explicacion',
+          peso_acierto: cls.peso || PESO_ACIERTO_POST_EXPLICACION,
           excluir_score: true,
           timestamp: row.timestamp || prev.timestamp
         });
         return;
       }
       if (esRecup && row.correcta === true) {
+        if (cls.peso > 0 && cls.peso < pesoRecupLote) pesoRecupLote = cls.peso;
         mapa.set(k, {
           ...row,
           item_original: row.item_original || k,
           item_id: row.item_id || idEstable(row.item_original || k),
           recuperado: true,
-          excluir_score: true
+          excluir_score: true,
+          origen_acierto: cls.origen_acierto || row.origen_acierto || 'post_explicacion',
+          peso_acierto: cls.peso || row.pesoProyeccion || PESO_ACIERTO_POST_EXPLICACION
         });
         return;
       }
       mapa.set(k, {
         ...row,
         item_original: row.item_original || k,
-        item_id: row.item_id || idEstable(row.item_original || k)
+        item_id: row.item_id || idEstable(row.item_original || k),
+        origen_acierto: cls.origen_acierto || (row.correcta ? 'primer_intento' : undefined),
+        peso_acierto: row.correcta ? (cls.peso || 1) : undefined
       });
     });
     const items = Array.from(mapa.values()).slice(-600);
+    // Precisión («Cómo respondes»): solo intentos limpios.
+    // Acierto de repaso (excluir_score + correcta) no infla aciertos; el fallo original sí cuenta.
     const areas = {};
     items.forEach((row) => {
       if (!row || !row.area || typeof row.correcta !== 'boolean') return;
+      const t = String(row.tipo || '').toUpperCase();
+      if (t === 'REPASO_FALLIDAS') return;
+      if (row.recuperacion === true && row.correcta === true) return;
+      if (row.excluir_score === true && row.correcta === true) return;
       if (!areas[row.area]) areas[row.area] = { total: 0, aciertos: 0 };
       areas[row.area].total += 1;
       if (row.correcta) areas[row.area].aciertos += 1;
@@ -265,20 +304,43 @@ export async function guardarRespuestas(req, res) {
       c: row.c,
       correcto: row.correcta
     })));
-    // Lotes solo de recuperación: no reescribir proyección global con el acierto fresco.
+    // Acierto limpio → proyección IRT plena (peso 1).
+    // Acierto post_explicacion / post_refuerzo → crédito parcial (0.35 / 0.25); nunca salto pleno.
     let theta;
     let sem;
     let puntos;
-    if (esRecuperacionLote && (!nuevas.length || nuevas.every((r) => r.correcta === true))) {
+    const basePrev = Number(anterior && anterior.baseline_proyeccion);
+    const huboRecuperacion = esRecuperacionLote
+      || items.some((row) => row && (row.excluir_score === true || row.recuperado === true
+        || row.origen_acierto === 'post_explicacion' || row.origen_acierto === 'post_refuerzo'));
+    if (huboRecuperacion && !itemsIrt.length && esRecuperacionLote) {
       theta = Number.isFinite(Number(anterior && anterior.theta_global))
         ? Number(anterior.theta_global)
-        : (est.puntos != null ? est.theta : (Number.isFinite(thetaCliente) ? thetaCliente : 0));
+        : (Number.isFinite(thetaCliente) ? thetaCliente : (est.theta || 0));
       sem = Number.isFinite(Number(anterior && anterior.sem_global))
         ? Number(anterior.sem_global)
-        : (est.puntos != null ? est.sem : (Number.isFinite(semCliente) ? semCliente : null));
-      puntos = Number.isFinite(Number(anterior && anterior.baseline_proyeccion))
-        ? Number(anterior.baseline_proyeccion)
-        : (est.puntos != null ? est.puntos : (Number.isFinite(puntosCliente) ? puntosCliente : null));
+        : (Number.isFinite(semCliente) ? semCliente : est.sem);
+      if (Number.isFinite(basePrev) && Number.isFinite(puntosCliente)) {
+        const propuesto = Math.round(puntosCliente);
+        const tope = esRepasoFallidasLote ? Math.round(basePrev + 40 * PESO_ACIERTO_POST_REFUERZO / PESO_ACIERTO_POST_EXPLICACION) : (basePrev + 40);
+        puntos = Math.max(basePrev, Math.min(propuesto, tope));
+        // Si el cliente no aplicó el peso, recalcular con el peso del lote.
+        const recalculado = creditoParcialProyeccion(basePrev, propuesto, pesoRecupLote);
+        if (Number.isFinite(recalculado) && recalculado < puntos) puntos = recalculado;
+      } else if (Number.isFinite(basePrev)) {
+        puntos = basePrev;
+      } else if (Number.isFinite(puntosCliente)) {
+        puntos = Math.round(puntosCliente);
+      } else {
+        puntos = est.puntos != null ? est.puntos : null;
+      }
+    } else if (huboRecuperacion && Number.isFinite(basePrev) && Number.isFinite(puntosCliente) && puntosCliente > basePrev) {
+      // Sesión mixta (p. ej. entrenamiento con ítems ya fallados): IRT limpio + crédito parcial.
+      theta = est.puntos != null ? est.theta : (Number.isFinite(thetaCliente) ? thetaCliente : 0);
+      sem = est.puntos != null ? est.sem : (Number.isFinite(semCliente) ? semCliente : null);
+      const pleno = est.puntos != null ? est.puntos : puntosCliente;
+      const parcial = creditoParcialProyeccion(basePrev, pleno, pesoRecupLote);
+      puntos = Number.isFinite(parcial) ? Math.max(basePrev, Math.min(Math.round(puntosCliente), parcial + 5)) : pleno;
     } else {
       theta = est.puntos != null ? est.theta : (Number.isFinite(thetaCliente) ? thetaCliente : 0);
       sem = est.puntos != null ? est.sem : (Number.isFinite(semCliente) ? semCliente : null);

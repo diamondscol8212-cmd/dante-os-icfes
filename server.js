@@ -311,6 +311,12 @@ app.get(['/sobre', '/sobre.html'], (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'sobre.html'));
 });
 
+app.get(['/privacy', '/privacy.html'], (req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('X-Robots-Tag', 'index, follow');
+    res.sendFile(path.join(__dirname, 'public', 'privacy.html'));
+});
+
 app.get('/informe-general', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'informe-general.html'));
 });

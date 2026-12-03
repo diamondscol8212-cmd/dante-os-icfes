@@ -354,7 +354,14 @@
         }
 
         async function procesarPagoPlan(planKey) {
-            const estudiante = localStorage.getItem('dante_student_id') || 'ESTUDIANTE';
+            let estudiante = localStorage.getItem('dante_student_id') || localStorage.getItem('dante_active_student') || '';
+            if (!estudiante) {
+                try {
+                    const u = JSON.parse(localStorage.getItem('dante_user') || 'null');
+                    estudiante = (u && (u.estudiante || u.email)) || '';
+                } catch (e) {}
+            }
+            estudiante = String(estudiante || 'estudiante').toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80) || 'estudiante';
             const precioVisual = cicloActual === 'TEMPORADA' ? '$38.000 por seis meses' : '$9.000 el mes';
             const metodo = prompt('Vas a pedir ' + precioVisual + '.\n1. Nequi\n2. Daviplata\n3. PSE\n\nEscribe 1, 2 o 3:', '1');
             if (!metodo) return;

@@ -5,7 +5,12 @@
   }
 
   function idAlumno(id) {
-    if (id) return String(id || '').toLowerCase().trim().split('@')[0];
+    if (id) {
+      if (window.DanteStudentId && typeof window.DanteStudentId.aliasEstudiante === 'function') {
+        return window.DanteStudentId.aliasEstudiante(id);
+      }
+      return String(id || '').toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
+    }
     if (window.DanteRegistro && typeof window.DanteRegistro.idAlumno === 'function') {
       return window.DanteRegistro.idAlumno() || '';
     }
@@ -14,13 +19,13 @@
       localStorage.getItem('dante_active_student')
     ];
     for (let i = 0; i < directos.length; i++) {
-      const limpio = String(directos[i] || '').toLowerCase().trim().split('@')[0];
+      const limpio = String(directos[i] || '').toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
       if (limpio && limpio !== 'estudiante' && limpio !== 'student_demo_01') return limpio;
     }
     try {
       const usuario = JSON.parse(localStorage.getItem('dante_user') || 'null');
       const raw = usuario && (usuario.estudiante || usuario.email || usuario.id || usuario.username);
-      const limpio = String(raw || '').toLowerCase().trim().split('@')[0];
+      const limpio = String(raw || '').toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
       if (limpio && limpio !== 'estudiante') return limpio;
     } catch (e) {}
     return '';
@@ -199,6 +204,9 @@
         && typeof window.DanteTemasRefuerzo.importarDesdeSnapshot === 'function') {
       try {
         window.DanteTemasRefuerzo.importarDesdeSnapshot(snap.temasRefuerzo);
+        if (typeof window.DanteTemasRefuerzo.pintarSala === 'function') {
+          window.DanteTemasRefuerzo.pintarSala();
+        }
         cambiado = true;
       } catch (_) {}
     }
@@ -220,7 +228,8 @@
       return {
         progreso: Array.isArray(json.progreso) ? json.progreso : [],
         eventos: Array.isArray(json.eventos) ? json.eventos : [],
-        snapshot: json.snapshot || null
+        snapshot: json.snapshot || null,
+        diagnostico_completado: json.diagnostico_completado === true
       };
     } catch (e) {
       return null;
@@ -306,6 +315,19 @@
     try { nube = await leerExpediente(id); } catch (e) { nube = null; }
     if (nube && (nube.diagnostico_completado === true || (nube.snapshot && snapshotDiceDiagnosticoHecho(nube.snapshot)))) {
       marcarDiagnosticoHechoLocal();
+    }
+    if (nube && Array.isArray(nube.progreso)) {
+      const saberRow = nube.progreso.find(function (r) { return r && r.materia === 'saber_11'; });
+      if (saberRow && saberRow.plan) {
+        const pSrv = String(saberRow.plan).toUpperCase().trim();
+        if (pSrv.includes('PRO') || pSrv.includes('SUPER') || pSrv.includes('MASTER') || pSrv.includes('SIN_ADS') || pSrv.includes('NO_ADS')) {
+          try {
+            localStorage.setItem('dante_plan', pSrv);
+            localStorage.setItem('dante_user_plan', pSrv);
+            localStorage.setItem('dante_plan_tier', pSrv);
+          } catch (e) {}
+        }
+      }
     }
     if (nube && nube.snapshot) {
       try { aplicarSnapshot(nube.snapshot, { forzar: false }); } catch (e) {}

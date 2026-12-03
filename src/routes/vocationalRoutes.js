@@ -8,7 +8,7 @@ const router = express.Router();
 const MATERIA_RUTA = 'ruta_vocacional';
 
 function alumnoDe(raw) {
-  return String(raw || '').toLowerCase().trim().split('@')[0];
+  return String(raw || '').toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80);
 }
 
 function puntajeReal(raw) {
@@ -418,8 +418,9 @@ router.post('/meta', async (req, res) => {
     const porId = await supabase.from('usuarios').select('id').eq('id', student).maybeSingle();
     let userId = porId.data && porId.data.id;
     if (!userId) {
-      const porCorreo = await supabase.from('usuarios').select('id,email').ilike('email', student + '@%').limit(8);
-      const hallado = (porCorreo.data || []).find((row) => String(row.email || '').toLowerCase().split('@')[0] === student);
+      const patron = student.split('').join('%') + '@%';
+      const porCorreo = await supabase.from('usuarios').select('id,email').ilike('email', patron).limit(12);
+      const hallado = (porCorreo.data || []).find((row) => alumnoDe(row.email) === student);
       userId = hallado && hallado.id;
     }
     if (userId) {

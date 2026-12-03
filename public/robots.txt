@@ -4,6 +4,7 @@ Disallow: /
 Allow: /sobre.html
 Allow: /sobre
 Allow: /privacy.html
+Allow: /privacy
 Allow: /assets/icons/
 Allow: /robots.txt
 Allow: /sitemap.xml

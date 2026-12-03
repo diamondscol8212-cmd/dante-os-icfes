@@ -17,7 +17,7 @@
     try {
       const u = JSON.parse(localStorage.getItem('dante_user') || '{}');
       const id = u.estudiante || u.email || localStorage.getItem('dante_active_student');
-      return String(id || 'anon').split('@')[0].toLowerCase();
+      return String(id || 'anon').toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80) || 'anon';
     } catch (_) {
       return 'anon';
     }

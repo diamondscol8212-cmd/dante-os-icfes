@@ -97,17 +97,20 @@
   }
 
   function identidad() {
-    let studentId = localStorage.getItem('dante_student_id') || localStorage.getItem('dante_active_student') || '';
+    let rawId = localStorage.getItem('dante_student_id') || localStorage.getItem('dante_active_student') || '';
     let email = null;
     let token = localStorage.getItem('dante_token') || localStorage.getItem('dante_jwt') || '';
     try {
       const sesion = JSON.parse(localStorage.getItem('dante_session') || '{}');
       if (sesion && sesion.user) {
         email = sesion.user.email || null;
-        if (!studentId) studentId = sesion.user.estudiante || sesion.user.nombre || '';
+        if (!rawId) rawId = sesion.user.estudiante || sesion.user.email || sesion.user.nombre || '';
         if (!token && sesion.token) token = sesion.token;
       }
     } catch (e) {}
+    const studentId = rawId
+      ? String(rawId).toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80)
+      : '';
     return { studentId: studentId || '', email, token };
   }
 
