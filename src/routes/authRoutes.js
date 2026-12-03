@@ -920,6 +920,7 @@ router.get('/meta', async (req, res) => {
             hasta: proceso.hasta,
             onboarding_completed: Boolean(fila && fila.onboarding_completed),
             plan: planDesdeFila(fila).plan,
+            fechaVencimiento: planDesdeFila(fila).esPro ? planDesdeFila(fila).fechaVencimiento : null,
             simulacro,
             historial_simulacros: Array.isArray(fila && fila.historial_simulacros) ? fila.historial_simulacros : []
         });

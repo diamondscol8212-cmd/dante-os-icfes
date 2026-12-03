@@ -250,11 +250,14 @@
                     localStorage.setItem('dante_plan', pSrv);
                     localStorage.setItem('dante_user_plan', pSrv);
                     localStorage.setItem('dante_plan_tier', pSrv);
+                    if (data.fechaVencimiento) localStorage.setItem('dante_plan_vencimiento', data.fechaVencimiento);
+                    else localStorage.removeItem('dante_plan_vencimiento');
                     this.planTier = pSrv;
                     if (typeof this.actualizarUIBadgesPlan === 'function') this.actualizarUIBadgesPlan(pSrv);
                   } else {
                     // El servidor manda: si Google Play ya no confirma la suscripción (venció o se canceló), vuelven los anuncios.
                     ['dante_plan', 'dante_user_plan', 'dante_plan_tier'].forEach((k) => localStorage.setItem(k, 'EXPLORADOR'));
+                    localStorage.removeItem('dante_plan_vencimiento');
                     this.planTier = 'EXPLORADOR';
                     if (typeof this.actualizarUIBadgesPlan === 'function') this.actualizarUIBadgesPlan('EXPLORADOR');
                   }

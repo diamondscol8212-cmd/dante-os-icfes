@@ -4,12 +4,13 @@
   "webDir": "public",
   "bundledWebRuntime": false,
   "server": {
+    "url": "https://www.danteos.com",
     "androidScheme": "https",
     "cleartext": false,
-    "hostname": "danteos.app",
     "allowNavigation": [
-      "https://*.onrender.com",
-      "https://*.supabase.co"
+      "www.danteos.com",
+      "danteos.com",
+      "*.supabase.co"
     ]
   },
   "plugins": {

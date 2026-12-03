@@ -31,8 +31,12 @@
     return !!(window.DantePlanSala && typeof window.DantePlanSala.esPago === 'function' && window.DantePlanSala.esPago());
   }
 
-  function aplicarPlan(plan) {
+  function aplicarPlan(plan, vencimiento) {
     PLAN_KEYS.forEach((k) => { try { localStorage.setItem(k, plan); } catch (e) {} });
+    try {
+      if (vencimiento) localStorage.setItem('dante_plan_vencimiento', vencimiento);
+      else localStorage.removeItem('dante_plan_vencimiento');
+    } catch (e) {}
     try {
       const u = JSON.parse(localStorage.getItem('dante_user') || 'null');
       if (u && typeof u === 'object') {
@@ -68,11 +72,13 @@
       })
     });
     if (!r.cuerpo.success) {
+      // Google Play ya no reconoce la compra que daba el plan: vuelven los anuncios.
+      if (r.cuerpo.revocado) aplicarPlan('EXPLORADOR', null);
       const err = new Error(r.cuerpo.error || 'No se pudo confirmar la compra con Google Play.');
       err.pendiente = !!r.cuerpo.pendiente;
       throw err;
     }
-    aplicarPlan(String(r.cuerpo.userPlan || 'PRO').toUpperCase());
+    aplicarPlan(String(r.cuerpo.userPlan || 'PRO').toUpperCase(), r.cuerpo.fechaVencimiento || null);
     try {
       // Con el plan ya guardado en el servidor, se confirma la compra ante Google Play.
       await plugin().acknowledgePurchase({ purchaseToken: compra.transactionId });
@@ -136,7 +142,8 @@
   }
 
   function restaurarAlArrancar() {
-    if (!esNativo() || esPago() || !estudiante()) return;
+    // Siempre se consulta a Google Play al abrir la app: confirma el plan vigente o lo retira si ya no es válido.
+    if (!esNativo() || !estudiante()) return;
     restaurar(true);
   }
 

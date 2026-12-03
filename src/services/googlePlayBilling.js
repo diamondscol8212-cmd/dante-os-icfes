@@ -140,6 +140,30 @@ export async function activarPlanPagado(alias, evaluacion, purchaseToken) {
   return { ok: true };
 }
 
+/** Quita el plan de pago si la compra que Google ya no reconoce es la que lo activó. */
+export async function revocarPlanPagado(alias, purchaseToken, estado) {
+  try {
+    const previo = await cargarProgresoSaber(alias);
+    const fila = previo && previo.data;
+    const mision = fila && fila.mision_activa && typeof fila.mision_activa === 'object' ? fila.mision_activa : null;
+    if (!fila || !fila.id || !mision || !mision.play_billing) return false;
+    if (mision.play_billing.tokenHuella !== huellaToken(purchaseToken)) return false;
+    const ahora = new Date().toISOString();
+    const nueva = {
+      ...mision,
+      plan_vencimiento: null,
+      play_billing: { ...mision.play_billing, estado: estado || 'NO_VIGENTE', verificadoEn: ahora }
+    };
+    const up = await supabase
+      .from('progreso_estudiantes')
+      .update({ plan: 'EXPLORADOR', mision_activa: nueva, updated_at: ahora })
+      .eq('id', fila.id);
+    return !up.error;
+  } catch (e) {
+    return false;
+  }
+}
+
 /** ¿Esa compra ya está ligada a otro estudiante? */
 async function compraLigadaAOtro(alias, purchaseToken) {
   try {
@@ -188,10 +212,14 @@ export async function verificarYActivar(alias, productId, purchaseToken) {
 
   const ev = evaluarSuscripcion(data);
   if (!ev.ok) {
+    // Si esta misma compra era la que daba el plan y Google ya no la reconoce vigente
+    // (vencida, reembolsada, en espera), el plan vuelve a gratis y regresan los anuncios.
+    const revocado = ev.motivo === 'pago_pendiente' ? false : await revocarPlanPagado(alias, purchaseToken, ev.estado);
     return {
       status: ev.motivo === 'pago_pendiente' ? 202 : 402,
       body: {
         success: false,
+        revocado,
         pendiente: ev.motivo === 'pago_pendiente',
         error: ev.motivo === 'pago_pendiente'
           ? 'Google Play aún está confirmando el pago. El plan se activa solo cuando se confirme.'
