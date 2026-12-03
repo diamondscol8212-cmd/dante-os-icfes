@@ -5,6 +5,7 @@ import { redis } from '../../redisClient.js';
 import { generarTokenJWT, setHttpOnlyCookie, verifyToken } from '../middleware.js';
 import { cifrarDatosSensibles, descifrarDatosSensibles } from '../services/encryptionService.js';
 import { aPuntosSaber } from '../services/cat/estimarEap.js';
+import { planDesdeFila } from '../services/planService.js';
 
 export { cifrarDatosSensibles, descifrarDatosSensibles };
 
@@ -857,14 +858,14 @@ router.get('/meta', async (req, res) => {
         const filaUser = usuario.data && usuario.data[0];
         let progreso = await supabase
             .from('progreso_estudiantes')
-            .select('mision_activa, baseline_proyeccion, preguntas_respondidas, historial_theta, items_respondidos, nombre, simulacro_oficial, historial_simulacros, onboarding_completed')
+            .select('plan, mision_activa, baseline_proyeccion, preguntas_respondidas, historial_theta, items_respondidos, nombre, simulacro_oficial, historial_simulacros, onboarding_completed')
             .eq('estudiante', alias)
             .eq('materia', 'saber_11')
             .limit(1);
         if (progreso.error) {
             progreso = await supabase
                 .from('progreso_estudiantes')
-                .select('mision_activa, baseline_proyeccion, simulacro_oficial')
+                .select('plan, mision_activa, baseline_proyeccion, simulacro_oficial')
                 .eq('estudiante', alias)
                 .eq('materia', 'saber_11')
                 .limit(1);
@@ -918,7 +919,7 @@ router.get('/meta', async (req, res) => {
             desde: proceso.desde,
             hasta: proceso.hasta,
             onboarding_completed: Boolean(fila && fila.onboarding_completed),
-            plan: (fila && fila.plan) || 'EXPLORADOR',
+            plan: planDesdeFila(fila).plan,
             simulacro,
             historial_simulacros: Array.isArray(fila && fila.historial_simulacros) ? fila.historial_simulacros : []
         });

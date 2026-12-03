@@ -336,10 +336,13 @@
             </li>
         </ul>
 
-        <button type="button" id="btnProAccion" class="activar" onclick="procesarPagoPlan('PRO')">Quitar publicidad · seis meses · $38.000</button>
+        <button type="button" id="btnProAccion" class="activar" onclick="procesarPagoPlan()">Quitar publicidad · seis meses · $38.000</button>
+        <p id="avisoGooglePlay" role="status" hidden style="margin:10px 0 0;text-align:center;font-size:13px;line-height:1.45;color:#f3d9a4"></p>
+        <p style="margin:10px 0 0;text-align:center;font-size:12px;line-height:1.45;opacity:.8">El pago se realiza únicamente a través de Google Play.</p>
         <a class="gratis" href="/"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Seguir gratis</a>
     </main>
 
+    <script src="js/danteGooglePlay.js?v=c-1.3.149"></script>
     <script>
         let cicloActual = 'TEMPORADA';
 
@@ -353,44 +356,29 @@
                 : 'Quitar publicidad · 1 mes · $9.000';
         }
 
-        async function procesarPagoPlan(planKey) {
-            let estudiante = localStorage.getItem('dante_student_id') || localStorage.getItem('dante_active_student') || '';
-            if (!estudiante) {
-                try {
-                    const u = JSON.parse(localStorage.getItem('dante_user') || 'null');
-                    estudiante = (u && (u.estudiante || u.email)) || '';
-                } catch (e) {}
-            }
-            estudiante = String(estudiante || 'estudiante').toLowerCase().trim().split('@')[0].replace(/[^a-z0-9_-]/g, '').slice(0, 80) || 'estudiante';
-            const precioVisual = cicloActual === 'TEMPORADA' ? '$38.000 por seis meses' : '$9.000 el mes';
-            const metodo = prompt('Vas a pedir ' + precioVisual + '.\n1. Nequi\n2. Daviplata\n3. PSE\n\nEscribe 1, 2 o 3:', '1');
-            if (!metodo) return;
-
-            let metodoStr = 'NEQUI';
-            if (metodo === '2') metodoStr = 'DAVIPLATA';
-            if (metodo === '3') metodoStr = 'PSE';
-
+        async function procesarPagoPlan() {
+            const accion = document.getElementById('btnProAccion');
+            const aviso = document.getElementById('avisoGooglePlay');
+            const etiqueta = accion.textContent;
+            accion.disabled = true;
+            accion.textContent = 'Abriendo Google Play…';
+            aviso.hidden = true;
             try {
-                const res = await fetch('/api/cat/pagos/procesar', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        studentId: estudiante,
-                        planKey: planKey,
-                        ciclo: cicloActual,
-                        metodoPago: metodoStr
-                    })
-                });
-                const json = await res.json();
-                if (json && json.success) {
-                    const finalPlan = json.userPlan || planKey;
-                    localStorage.setItem('dante_plan', finalPlan);
-                    localStorage.setItem('dante_user_plan', finalPlan);
+                // Único medio de pago: Google Play Billing.
+                const res = await window.DanteGooglePlay.comprar(cicloActual);
+                if (res && res.ok) {
                     window.location.href = '/';
                     return;
                 }
-            } catch (e) {}
-            alert('El pago quedó pendiente. El plan se abre cuando el cobro quede confirmado.');
+                aviso.textContent = (res && res.mensaje) || 'No se pudo completar la compra con Google Play.';
+                aviso.hidden = false;
+            } catch (e) {
+                aviso.textContent = 'No se pudo abrir Google Play. Intenta de nuevo.';
+                aviso.hidden = false;
+            } finally {
+                accion.disabled = false;
+                accion.textContent = etiqueta;
+            }
         }
     </script>
 </body>

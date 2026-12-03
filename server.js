@@ -16,6 +16,7 @@ import vocationalRouter from './src/routes/vocationalRoutes.js';
 import recorridoRouter from './src/routes/recorridoRoutes.js';
 import dailyRouter from './src/routes/dailyRoutes.js';
 import mindRouter from './src/routes/mindRoutes.js';
+import playBillingRouter from './src/routes/playBillingRoutes.js';
 import { cmmiGovernanceEngine } from './src/security/cmmiGovernance.js';
 import { guardarInformeCompartido, leerInformeCompartido } from './src/services/informeCompartidoStore.js';
 import { supabase } from './supabaseClient.js';
@@ -196,6 +197,7 @@ app.use('/api/v1/vocational', vocationalRouter);
 app.use('/api/v1/dante', recorridoRouter);
 app.use('/api/v1/dante', dailyRouter);
 app.use('/api/v1/dante', mindRouter);
+app.use('/api/v1/pagos', playBillingRouter);
 
 // 2. Rutas Heredadas (Backward Compatibility Aliases)
 app.use('/api/cat', catRouter);
@@ -205,6 +207,7 @@ app.use('/api/vocational', vocationalRouter);
 app.use('/api/dante', recorridoRouter);
 app.use('/api/dante', dailyRouter);
 app.use('/api/dante', mindRouter);
+app.use('/api/pagos', playBillingRouter);
 app.use('/api/neuro', catRouter);
 app.use('/api/v1/neuro', catRouter);
 app.use('/api/contracts', catRouter);

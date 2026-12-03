@@ -241,9 +241,6 @@ class DanteTutorEngine {
                     </span>
                     <div class="flex items-center gap-2">
                         <span class="text-slate-400 text-[11px]">Progreso: ${hechosHoy}/${totalHoy} Ítems</span>
-                        <button type="button" onclick="window.togglePlanModoSimulador()" class="px-2 py-0.5 rounded-lg bg-slate-950 border border-amber-500/50 hover:bg-slate-900 text-amber-300 text-[10px] font-mono font-bold transition-all cursor-pointer flex items-center gap-1 shadow-sm" title="Alternar entre Plan Gratis y Plan PRO para probar la vista">
-                            <span><i class="fa-solid fa-arrows-rotate text-amber-400"></i> Probando: ${isProUser ? '<i class="fa-solid fa-crown text-amber-300"></i> Plan PRO' : '<i class="fa-solid fa-gem text-cyan-300"></i> Plan Gratis'}</span>
-                        </button>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -2965,24 +2962,6 @@ class SimulacroTutorGuidanceEngine {
     }
 }
 
-window.togglePlanModoSimulador = function() {
-    const actualPlan = (localStorage.getItem('dante_plan') || localStorage.getItem('dante_user_plan') || 'EXPLORADOR').toUpperCase();
-    const isCurrentlyPro = actualPlan === 'PRO' || actualPlan === 'SUPER_PRO';
-    const nuevoPlan = isCurrentlyPro ? 'EXPLORADOR' : 'PRO';
-    
-    localStorage.setItem('dante_plan', nuevoPlan);
-    localStorage.setItem('dante_user_plan', nuevoPlan);
-    
-    if (typeof CapacidadDiariaManager !== 'undefined') CapacidadDiariaManager.initLimites();
-    if (typeof DanteTutorEngine !== 'undefined') DanteTutorEngine.render();
-    if (typeof PactoDanteManager !== 'undefined') PactoDanteManager.actualizarHUDHeader();
-    
-    if (typeof mostrarNotificacionPWA === 'function') {
-        mostrarNotificacionPWA(`🔄 Vista activada: ${nuevoPlan === 'PRO' ? 'Plan PRO 👑' : 'Plan Estándar Gratuito 🆓'}`, "info");
-    } else {
-        alert(`🔄 Vista cambiada a: ${nuevoPlan === 'PRO' ? 'Plan PRO 👑' : 'Plan Estándar Gratuito 🆓'}`);
-    }
-};
 
 // Global Exports
 window.CooldownTimerEngine = CooldownTimerEngine;

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="assets/icons/icon-192.svg">
     <link rel="apple-touch-icon" href="assets/icons/icon-192.svg">
-    <title>Dante OS · Tu informe c-1.3.148</title>
+    <title>Dante OS · Tu informe c-1.3.149</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:wght@600;700;800&display=swap">
 
@@ -20,21 +20,22 @@
     <link rel="stylesheet" href="css/theme.css">
     <link rel="stylesheet" href="theme.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/danteCacheVersion.js?v=c-1.3.148"></script>
-    <script src="js/danteRevealScroll.js?v=c-1.3.148"></script>
-    <script src="js/danteSaber11Info.js?v=c-1.3.148"></script>
-    <script src="js/danteStudentId.js?v=c-1.3.148"></script>
-    <script src="js/danteTemasRefuerzo.js?v=c-1.3.148"></script>
-    <script src="js/danteNotificaciones.js?v=c-1.3.148"></script>
-    <script src="js/danteNube.js?v=c-1.3.148"></script>
-    <script src="js/danteRegistro.js?v=c-1.3.148"></script>
-    <script src="js/danteVectorIcons.js?v=c-1.3.148"></script>
-    <script src="js/danteStorage.js?v=c-1.3.148"></script>
-    <script src="js/streakManager.js?v=c-1.3.148"></script>
-    <script src="js/rutaSimulacroEngine.js?v=c-1.3.148"></script>
-    <script src="js/danteRadarEngine.js?v=c-1.3.148"></script>
-    <script src="js/danteCortes.js?v=c-1.3.148"></script>
-    <script src="js/danteTutorEngine.js?v=c-1.3.148"></script>
+    <script src="js/danteCacheVersion.js?v=c-1.3.149"></script>
+    <script src="js/danteGooglePlay.js?v=c-1.3.149"></script>
+    <script src="js/danteRevealScroll.js?v=c-1.3.149"></script>
+    <script src="js/danteSaber11Info.js?v=c-1.3.149"></script>
+    <script src="js/danteStudentId.js?v=c-1.3.149"></script>
+    <script src="js/danteTemasRefuerzo.js?v=c-1.3.149"></script>
+    <script src="js/danteNotificaciones.js?v=c-1.3.149"></script>
+    <script src="js/danteNube.js?v=c-1.3.149"></script>
+    <script src="js/danteRegistro.js?v=c-1.3.149"></script>
+    <script src="js/danteVectorIcons.js?v=c-1.3.149"></script>
+    <script src="js/danteStorage.js?v=c-1.3.149"></script>
+    <script src="js/streakManager.js?v=c-1.3.149"></script>
+    <script src="js/rutaSimulacroEngine.js?v=c-1.3.149"></script>
+    <script src="js/danteRadarEngine.js?v=c-1.3.149"></script>
+    <script src="js/danteCortes.js?v=c-1.3.149"></script>
+    <script src="js/danteTutorEngine.js?v=c-1.3.149"></script>
 
     <style>
         #bentoContainer { display: flex; flex-direction: column; gap: 0.95rem; }
@@ -1579,7 +1580,7 @@
         </div>
         <div class="perfil-hdr-tag-wrap">
             <span class="perfil-hdr-tag" id="lblHdrProyeccionTag">PROYECCIÓN 2026</span>
-            <span id="badgeDanteVersion" class="perfil-hdr-ver">c-1.3.148</span>
+            <span id="badgeDanteVersion" class="perfil-hdr-ver">c-1.3.149</span>
         </div>
         <div class="relative flex items-center gap-2.5 shrink-0">
             <button type="button" id="badgeRacha" onclick="if(window.StreakManager) StreakManager.abrirModalRacha()" class="flex items-center gap-1.5 cursor-pointer bg-transparent border-0 p-0 text-amber-400 font-mono text-xs font-black transition-transform hover:scale-105 active:scale-95 shrink-0 select-none" title="Ver Racha Real de Días">
@@ -2377,7 +2378,7 @@
         </div>
     </div>
 
-    <!-- MURO DE PAGO CONTEXTUAL Y CHECKOUT EN 1-CLIC (#modalPaywallContextual) -->
+    <!-- MURO DE PAGO CONTEXTUAL (#modalPaywallContextual) - solo Google Play -->
     <div id="modalPaywallContextual" class="tutorial-overlay" style="display: none; align-items: center; justify-content: center; z-index: 99990;">
         <div class="tutorial-card max-w-lg w-full p-6 sm:p-7 bg-slate-950/98 border border-amber-500/30 backdrop-blur-2xl rounded-3xl relative text-left shadow-[0_0_60px_rgba(0,0,0,0.8)] space-y-5">
             <!-- BOTÓN CERRAR DISMISSIBLE -->
@@ -2476,111 +2477,21 @@
                         </li>
                     </ul>
 
-                    <button type="button" onclick="PaywallManager.prepararCheckout('PRO')" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-300 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 transition-all cursor-pointer flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-lock-open text-slate-950"></i> ACTIVAR PASE PRO AHORA
+                    <button type="button" id="btnComprarGooglePlay" onclick="PaywallManager.comprarGooglePlay()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-300 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 transition-all cursor-pointer flex items-center justify-center gap-2">
+                        <i class="fa-brands fa-google-play text-slate-950"></i> QUITAR ANUNCIOS CON GOOGLE PLAY
                     </button>
                 </div>
             </div>
 
-            <!-- VISTA FORMULARIO CHECKOUT DIRECTO (NEQUI / DAVIPLATA / PSE) -->
-            <div id="paywallVistaCheckout" class="hidden space-y-4 font-sans">
-                <div class="flex justify-between items-center border-b border-slate-800 pb-2">
-                    <button type="button" onclick="PaywallManager.volverAPlanes()" class="text-xs text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer font-bold">
-                        <i class="fa-solid fa-arrow-left"></i> Cambiar Plan / Ciclo
-                    </button>
-                    <span id="lblPlanSeleccionadoCheckout" class="text-xs font-mono font-bold text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/30 uppercase">
-                        PASE PRO TOTAL
-                    </span>
-                </div>
-
-                <!-- SELECTOR DE CICLO DE FACTURACIÓN -->
-                <div class="grid grid-cols-2 gap-2 text-xs font-sans">
-                    <button type="button" id="btnCicloMensual" onclick="PaywallManager.setCiclo('MENSUAL')" class="p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 font-bold text-center cursor-pointer">
-                        <div class="flex items-center justify-center gap-1.5"><i class="fa-solid fa-calendar-days text-xs"></i> PAGO MENSUAL</div>
-                        <div id="lblMontoMensual" class="text-slate-300 text-xs">$9.000 / mes</div>
-                    </button>
-                    <button type="button" id="btnCicloTemporada" onclick="PaywallManager.setCiclo('TEMPORADA')" class="p-2.5 rounded-xl bg-amber-950 border-2 border-amber-500 text-white font-bold text-center cursor-pointer shadow-[0_0_15px_rgba(245,158,11,0.25)]">
-                        <div class="flex items-center justify-center gap-1.5"><i class="fa-solid fa-award text-xs"></i> 6 MESES</div>
-                        <div id="lblMontoTemporada" class="text-amber-300 text-xs">$38.000</div>
-                    </button>
-                </div>
-
-                <!-- MÉTODOS DE PAGO COLOMBIA (NEQUI / DAVIPLATA / PSE) -->
-                <div class="space-y-3">
-                    <label class="block text-xs font-sans text-slate-300 font-bold flex items-center justify-between">
-                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-shield-halved text-amber-400"></i> Método de Pago Directo:</span>
-                        <span class="text-[10px] text-slate-400 font-normal">Conexión cifrada Wompi</span>
-                    </label>
-                    <div class="grid grid-cols-3 gap-2.5 text-xs font-sans">
-                        <!-- LOGO OFICIAL NEQUI -->
-                        <button type="button" id="btnPayNequi" onclick="PaywallManager.setMetodo('NEQUI')" class="p-3 rounded-2xl bg-purple-950/90 border-2 border-pink-500 text-white font-bold text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-pink-500/20 transition-all hover:scale-[1.02]">
-                            <svg class="h-6 w-auto" viewBox="0 0 100 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <rect width="100" height="32" rx="6" fill="#2B0038"/>
-                                <path d="M18 9V23M18 9L27 23V9" stroke="#FF007A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                <circle cx="32" cy="21" r="2.2" fill="#FF007A"/>
-                                <text x="38" y="21" fill="#FFFFFF" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-weight="900" font-size="13" letter-spacing="-0.5">nequi</text>
-                            </svg>
-                            <span class="text-[10px] font-mono text-pink-300 font-extrabold uppercase">NEQUI</span>
-                        </button>
-
-                        <!-- LOGO OFICIAL DAVIPLATA -->
-                        <button type="button" id="btnPayDaviplata" onclick="PaywallManager.setMetodo('DAVIPLATA')" class="p-3 rounded-2xl bg-slate-900 border border-slate-700 text-slate-400 font-bold text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer opacity-70 transition-all hover:opacity-100 hover:scale-[1.02]">
-                            <svg class="h-6 w-auto" viewBox="0 0 110 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <rect width="110" height="32" rx="6" fill="#E30613"/>
-                                <path d="M14 20V14L20 9L26 14V20C26 20.5 25.5 21 25 21H15C14.5 21 14 20.5 14 20Z" fill="white"/>
-                                <text x="32" y="21" fill="#FFFFFF" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-weight="900" font-size="12">DaviPlata</text>
-                            </svg>
-                            <span class="text-[10px] font-mono text-slate-400 font-extrabold uppercase">DAVIPLATA</span>
-                        </button>
-
-                        <!-- LOGO OFICIAL PSE -->
-                        <button type="button" id="btnPayPse" onclick="PaywallManager.setMetodo('PSE')" class="p-3 rounded-2xl bg-slate-900 border border-slate-700 text-slate-400 font-bold text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer opacity-70 transition-all hover:opacity-100 hover:scale-[1.02]">
-                            <svg class="h-6 w-auto" viewBox="0 0 100 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <rect width="100" height="32" rx="6" fill="#002B66"/>
-                                <path d="M14 17C14 12.5 17.5 9 22 9C26.5 9 30 12.5 30 17" stroke="#00A3E0" stroke-width="2.5"/>
-                                <circle cx="22" cy="17" r="3" fill="#F9B233"/>
-                                <text x="36" y="22" fill="#FFFFFF" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-weight="900" font-size="14" letter-spacing="0.5">PSE</text>
-                            </svg>
-                            <span class="text-[10px] font-mono text-slate-400 font-extrabold uppercase">PSE / BANCO</span>
-                        </button>
-                    </div>
-
-                    <!-- CAMPO TELÉFONO NEQUI / DAVIPLATA -->
-                    <div id="campoTelefonoMetodo" class="space-y-1">
-                        <label class="block text-[11px] font-mono text-slate-400">Número celular registrado (Nequi/Daviplata):</label>
-                        <input type="tel" id="txtTelefonoPago" placeholder="Ej. 3001234567" value="3001234567" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 font-mono text-xs focus:outline-none focus:border-amber-400">
-                    </div>
-
-                    <!-- SELECTOR DE BANCOS PSE (OCULTO SI NO ES PSE) -->
-                    <div id="campoBancoPse" class="hidden space-y-1">
-                        <label class="block text-[11px] font-mono text-slate-400">Selecciona tu Entidad Bancaria PSE:</label>
-                        <select id="selBancoPse" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-cyan-300 font-mono text-xs">
-                            <option value="BANCOLOMBIA">Bancolombia Personas</option>
-                            <option value="NEQUI">Nequi Banco</option>
-                            <option value="DAVIVIENDA">Daviplata / Davivienda</option>
-                            <option value="BANCO_BOGOTA">Banco de Bogotá</option>
-                            <option value="NU_COLOMBIA">Nu Colombia (Cuenta Nu)</option>
-                            <option value="LULO_BANK">Lulo Bank</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- BOTÓN DE CONFIRMACIÓN EN 1-CLIC -->
-                <button type="button" id="btnConfirmarPagoDirecto" onclick="PaywallManager.procesarPagoDirecto()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-400 via-teal-400 to-emerald-500 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-bold text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-lock text-slate-950"></i> PROCESAR PAGO SEGURO ($9.000 COP)
-                </button>
+            <!-- Pago: solo Google Play Billing -->
+            <div id="paywallVistaGooglePlay" class="space-y-2 font-sans">
+                <p id="paywallEstadoGooglePlay" role="status" class="hidden text-xs text-center leading-relaxed p-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-200"></p>
+                <p class="text-[11px] text-slate-400 text-center leading-relaxed"><i class="fa-brands fa-google-play text-emerald-400"></i> El pago se realiza únicamente a través de Google Play. Dante OS no cobra por ningún otro medio.</p>
             </div>
 
             <div class="flex flex-wrap justify-between items-center text-[11px] text-slate-400 pt-3 border-t border-slate-800/80 gap-2">
                 <div class="flex items-center gap-2">
-                    <span class="flex items-center gap-1 text-slate-300 font-medium">
-                        <i class="fa-solid fa-shield-halved text-emerald-400"></i> Pagos Seguros por
-                    </span>
-                    <span class="bg-slate-900 border border-slate-700/80 text-[10px] font-extrabold px-2 py-0.5 rounded text-amber-300 flex items-center gap-1">
-                        wompi <span class="text-[9px] text-slate-400 font-normal">Bancolombia</span>
-                    </span>
-                    <span class="bg-slate-900 border border-slate-700/80 text-[10px] font-bold px-1.5 py-0.5 rounded text-slate-300">VISA</span>
-                    <span class="bg-slate-900 border border-slate-700/80 text-[10px] font-bold px-1.5 py-0.5 rounded text-slate-300">MC</span>
+                    <span class="flex items-center gap-1 text-slate-300 font-medium"><i class="fa-brands fa-google-play text-emerald-400"></i> Pago seguro con Google Play</span>
                 </div>
                 <button type="button" onclick="PaywallManager.cerrarModal()" class="text-slate-400 hover:text-white underline cursor-pointer transition-colors">
                     Seguir en Modo Gratis
@@ -6434,7 +6345,6 @@
         class PaywallManager {
             static planElegido = 'SUPER_PRO';
             static cicloElegido = 'MENSUAL';
-            static metodoElegido = 'NEQUI';
 
             static abrirModalContextual(eventoKey, mensajeCustom = null) {
                 const modal = document.getElementById('modalPaywallContextual');
@@ -6456,153 +6366,70 @@
                 if (modal) modal.style.display = 'none';
             }
 
-            static prepararCheckout(planKey) {
-                this.planElegido = planKey;
-                const vistaPlanes = document.getElementById('paywallVistaPlanes');
-                const vistaCheckout = document.getElementById('paywallVistaCheckout');
-                const lblPlan = document.getElementById('lblPlanSeleccionadoCheckout');
-
-                if (vistaPlanes) vistaPlanes.classList.add('hidden');
-                if (vistaCheckout) vistaCheckout.classList.remove('hidden');
-
-                if (lblPlan) {
-                    lblPlan.innerText = "PASE PRO TOTAL";
-                }
-
-                this.actualizarPreciosCheckout();
-            }
-
             static volverAPlanes() {
-                const vistaPlanes = document.getElementById('paywallVistaPlanes');
-                const vistaCheckout = document.getElementById('paywallVistaCheckout');
-                if (vistaPlanes) vistaPlanes.classList.remove('hidden');
-                if (vistaCheckout) vistaCheckout.classList.add('hidden');
+                this.mostrarEstado('');
             }
 
+            static mostrarEstado(texto) {
+                const el = document.getElementById('paywallEstadoGooglePlay');
+                if (!el) return;
+                el.textContent = texto || '';
+                el.classList.toggle('hidden', !texto);
+            }
+
+            // Solo cambia el plan que se muestra en el modal; el cobro lo hace Google Play.
             static setCiclo(cicloStr) {
-                this.cicloElegido = cicloStr;
-                const btnM = document.getElementById('btnCicloMensual');
-                const btnT = document.getElementById('btnCicloTemporada');
+                this.cicloElegido = cicloStr === 'MENSUAL' ? 'MENSUAL' : 'TEMPORADA';
                 const modalBtnM = document.getElementById('modalBtnCicloMensual');
                 const modalBtnT = document.getElementById('modalBtnCicloTemporada');
                 const precioSuper = document.getElementById('modalPrecioSuper');
                 const subtSuper = document.getElementById('modalSubtSuper');
+                const activo = "px-4 py-2 rounded-xl font-bold transition-all bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-slate-950 shadow cursor-pointer font-black border border-amber-300 flex items-center gap-1.5";
+                const inactivo = "px-4 py-2 rounded-xl font-bold transition-all text-slate-400 hover:text-white flex items-center gap-1.5 cursor-pointer";
 
-                if (cicloStr === 'MENSUAL') {
-                    if (btnM) btnM.className = "p-2.5 rounded-xl bg-amber-950 border-2 border-amber-500 text-white font-bold text-center cursor-pointer";
-                    if (btnT) btnT.className = "p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 font-bold text-center cursor-pointer";
-
-                    if (modalBtnM) modalBtnM.className = "px-4 py-2 rounded-xl font-bold transition-all bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-slate-950 shadow cursor-pointer font-black border border-amber-300 flex items-center gap-1.5";
-                    if (modalBtnT) modalBtnT.className = "px-4 py-2 rounded-xl font-bold transition-all text-slate-400 hover:text-white flex items-center gap-1.5 cursor-pointer";
-
+                if (this.cicloElegido === 'MENSUAL') {
+                    if (modalBtnM) modalBtnM.className = activo;
+                    if (modalBtnT) modalBtnT.className = inactivo;
                     if (precioSuper) precioSuper.innerHTML = '$9.000 <span class="text-xs font-normal text-slate-400">COP</span>';
                     if (subtSuper) subtSuper.innerText = 'Cada mes';
                 } else {
-                    if (btnT) btnT.className = "p-2.5 rounded-xl bg-amber-950 border-2 border-amber-500 text-white font-bold text-center cursor-pointer shadow-[0_0_15px_rgba(245,158,11,0.25)]";
-                    if (btnM) btnM.className = "p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 font-bold text-center cursor-pointer";
-
-                    if (modalBtnT) modalBtnT.className = "px-4 py-2 rounded-xl font-bold transition-all bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-slate-950 shadow flex items-center gap-1.5 cursor-pointer font-black border border-amber-300";
-                    if (modalBtnM) modalBtnM.className = "px-4 py-2 rounded-xl font-bold transition-all text-slate-400 hover:text-white cursor-pointer";
-
+                    if (modalBtnT) modalBtnT.className = activo;
+                    if (modalBtnM) modalBtnM.className = inactivo;
                     if (precioSuper) precioSuper.innerHTML = '$38.000 <span class="text-xs font-normal text-slate-400">COP</span>';
                     if (subtSuper) subtSuper.innerText = 'Seis meses';
                 }
-                this.actualizarPreciosCheckout();
             }
 
-            static actualizarPreciosCheckout() {
-                const lblM = document.getElementById('lblMontoMensual');
-                const lblT = document.getElementById('lblMontoTemporada');
-                const btnConfirm = document.getElementById('btnConfirmarPagoDirecto');
-
-                let montoM = "$9.000 / mes";
-                let montoT = "$38.000 / 6 meses";
-
-                if (lblM) lblM.innerText = montoM;
-                if (lblT) lblT.innerText = montoT;
-
-                let montoTotal = this.cicloElegido === 'TEMPORADA' ? "$38.000 COP" : "$9.000 COP";
-
-                if (btnConfirm) {
-                    btnConfirm.innerHTML = `<i class="fa-solid fa-lock text-slate-950"></i> PROCESAR PAGO SEGURO (${montoTotal})`;
+            // Único medio de pago: Google Play Billing. El plan solo se activa cuando Google Play lo confirma.
+            static async comprarGooglePlay() {
+                if (!window.DanteGooglePlay) {
+                    this.mostrarEstado('Google Play no está disponible en este momento. Intenta de nuevo.');
+                    return;
                 }
-            }
-
-            static setMetodo(metodoStr) {
-                this.metodoElegido = metodoStr;
-                const btnN = document.getElementById('btnPayNequi');
-                const btnD = document.getElementById('btnPayDaviplata');
-                const btnP = document.getElementById('btnPayPse');
-                const campoTel = document.getElementById('campoTelefonoMetodo');
-                const campoPse = document.getElementById('campoBancoPse');
-
-                if (btnN) btnN.className = "p-3 rounded-2xl bg-slate-900 border border-slate-800 text-slate-400 font-bold text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer opacity-70 transition-all hover:opacity-100 hover:scale-[1.02]";
-                if (btnD) btnD.className = "p-3 rounded-2xl bg-slate-900 border border-slate-800 text-slate-400 font-bold text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer opacity-70 transition-all hover:opacity-100 hover:scale-[1.02]";
-                if (btnP) btnP.className = "p-3 rounded-2xl bg-slate-900 border border-slate-800 text-slate-400 font-bold text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer opacity-70 transition-all hover:opacity-100 hover:scale-[1.02]";
-
-                if (metodoStr === 'NEQUI') {
-                    if (btnN) btnN.className = "p-3 rounded-2xl bg-purple-950/90 border-2 border-pink-500 text-white font-bold text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-pink-500/20 transition-all hover:scale-[1.02]";
-                    if (campoTel) campoTel.classList.remove('hidden');
-                    if (campoPse) campoPse.classList.add('hidden');
-                } else if (metodoStr === 'DAVIPLATA') {
-                    if (btnD) btnD.className = "p-3 rounded-2xl bg-rose-950/90 border-2 border-rose-500 text-white font-bold text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-rose-500/20 transition-all hover:scale-[1.02]";
-                    if (campoTel) campoTel.classList.remove('hidden');
-                    if (campoPse) campoPse.classList.add('hidden');
-                } else if (metodoStr === 'PSE') {
-                    if (btnP) btnP.className = "p-3 rounded-2xl bg-blue-950/90 border-2 border-cyan-400 text-white font-bold text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-cyan-500/20 transition-all hover:scale-[1.02]";
-                    if (campoTel) campoTel.classList.add('hidden');
-                    if (campoPse) campoPse.classList.remove('hidden');
+                const boton = document.getElementById('btnComprarGooglePlay');
+                const etiqueta = boton ? boton.innerHTML : '';
+                if (boton) {
+                    boton.disabled = true;
+                    boton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ABRIENDO GOOGLE PLAY…';
                 }
-            }
-
-            static async procesarPagoDirecto() {
-                const btnConfirm = document.getElementById('btnConfirmarPagoDirecto');
-                if (btnConfirm) {
-                    btnConfirm.disabled = true;
-                    btnConfirm.innerHTML = `<i class="fas fa-spinner fa-spin"></i> PROCESANDO CONEXIÓN SEGURA CON ${this.metodoElegido}...`;
-                }
-
-                const studentId = localStorage.getItem('dante_student_id') || 'ESTUDIANTE';
-                const telefono = document.getElementById('txtTelefonoPago')?.value || '3001234567';
-                const bancoPse = document.getElementById('selBancoPse')?.value || 'BANCOLOMBIA';
-
+                this.mostrarEstado('');
+                let recargar = false;
                 try {
-                    const res = await fetch('/api/cat/pagos/procesar', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            studentId,
-                            planKey: this.planElegido,
-                            ciclo: this.cicloElegido,
-                            metodoPago: this.metodoElegido,
-                            telefono,
-                            bancoPse
-                        })
-                    });
-
-                    const json = await res.json();
-                    if (json.success) {
-                        const finalPlan = json.userPlan;
-                        localStorage.setItem('dante_plan', finalPlan);
-                        localStorage.setItem('dante_user_plan', finalPlan);
-                        if (json.fechaVencimiento) {
-                            localStorage.setItem('dante_plan_vencimiento', json.fechaVencimiento);
-                        }
-
+                    const res = await window.DanteGooglePlay.comprar(this.cicloElegido);
+                    if (res.ok) {
                         this.cerrarModal();
-                        alert(`¡Suscripción activada con éxito!\n\nID Transacción: ${json.transactionId || 'TX-DANTE'}\nVigencia hasta: ${json.fechaVencimiento ? new Date(json.fechaVencimiento).toLocaleDateString('es-CO') : 'Activa'}`);
-                        window.location.reload();
+                        alert(res.mensaje || 'Pago confirmado por Google Play. Ya no verás anuncios.');
+                        recargar = true;
                     } else {
-                        alert("No se pudo procesar la transacción: " + (json.error || "Verifica los datos e intenta de nuevo."));
+                        this.mostrarEstado(res.mensaje || 'No se pudo completar la compra con Google Play.');
                     }
-                } catch(e) {
-                    alert("Ocurrió un error de conexión al procesar el pago. Por favor verifica tu conexión e intenta de nuevo.");
                 } finally {
-                    if (btnConfirm) {
-                        btnConfirm.disabled = false;
-                        this.actualizarPreciosCheckout();
+                    if (boton) {
+                        boton.disabled = false;
+                        boton.innerHTML = etiqueta;
                     }
                 }
+                if (recargar) window.location.reload();
             }
         }
 
@@ -6682,7 +6509,7 @@
             })();
         };
         if ('serviceWorker' in navigator) {
-            const SW_VERSION = 'v23.1.148';
+            const SW_VERSION = 'v23.1.149';
             navigator.serviceWorker.register('/service-worker.js?v=' + SW_VERSION).catch(function () {});
         }
     </script>

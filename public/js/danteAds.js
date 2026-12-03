@@ -1,5 +1,5 @@
 /**
- * Anuncios de tienda (AdMob / Play · App Store).
+ * Anuncios de tienda (AdMob, Android).
  * En nativo muestra interstitial de Google; en web usa el modal de pausa.
  * Producción: configurado con los IDs reales de AdMob (Android).
  * El plan de pago (DantePlanSala.esPago) omite por completo estos avisos.

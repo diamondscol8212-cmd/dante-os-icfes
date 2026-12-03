@@ -2,7 +2,7 @@
  * Plan de esta app: solo Saber 11°.
  * Todos tienen las mismas 5 ayudas pedagógicas por bloque de 10.
  * Gratis: anuncio al entrar a cada bloque.
- * Pago (Play / App Store / web): solo quita la publicidad.
+ * Pago (solo Google Play Billing): quita la publicidad.
  * Entre un bloque de 10 y el siguiente hay 15 minutos. El refuerzo de 5 usa 13 minutos de espera.
  */
 (function () {
@@ -85,7 +85,7 @@
       seguir();
       return;
     }
-    // Anuncios de tienda (AdMob Play/App Store). Web: modal de pausa.
+    // Anuncios de tienda (AdMob). Web: modal de pausa.
     if (window.DanteAds && typeof window.DanteAds.mostrarEntreBloques === 'function') {
       window.DanteAds.mostrarEntreBloques(seguir, rotulo || 'Empezar el bloque');
       return;

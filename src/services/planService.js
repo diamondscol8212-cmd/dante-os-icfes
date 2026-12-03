@@ -2,6 +2,28 @@
 import { supabase } from '../../supabaseClient.js';
 
 /**
+ * Plan efectivo a partir de una fila de progreso_estudiantes ({ plan, mision_activa }).
+ * Aplica la fecha de vencimiento (plan_vencimiento) guardada al confirmar Google Play.
+ * @returns {{ plan: string, esPro: boolean, expirado: boolean, fechaVencimiento: string|null }}
+ */
+export function planDesdeFila(fila) {
+    const cand = String((fila && fila.plan) || 'EXPLORADOR').toUpperCase().trim();
+    const esPro = cand.includes('PRO') || cand.includes('SUPER') || cand.includes('MASTER') || cand.includes('SIN_ADS') || cand.includes('NO_ADS');
+    if (!esPro) return { plan: 'EXPLORADOR', esPro: false, expirado: false, fechaVencimiento: null };
+    const venc = (fila && fila.mision_activa && fila.mision_activa.plan_vencimiento) || null;
+    if (venc) {
+        const t = new Date(venc).getTime();
+        if (!isNaN(t) && Date.now() > t) return { plan: 'EXPLORADOR', esPro: false, expirado: true, fechaVencimiento: venc };
+    }
+    return {
+        plan: cand.includes('SUPER') ? 'SUPER_PRO' : (cand.includes('SIN_ADS') || cand.includes('NO_ADS') ? cand : 'PRO'),
+        esPro: true,
+        expirado: false,
+        fechaVencimiento: venc
+    };
+}
+
+/**
  * Verfica y retorna el plan validado y seguro del estudiante.
  * Comprueba tanto el token JWT / BD como la fecha de vencimiento.
  * 
