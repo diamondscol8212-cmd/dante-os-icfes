@@ -1,8 +1,10 @@
-# Dante OS — ficha pública para buscadores e IAs (no es la app de estudio)
+# Dante OS — ficha pública y política de privacidad para buscadores y tiendas
 User-agent: *
 Disallow: /
 Allow: /sobre.html
 Allow: /sobre
+Allow: /privacy.html
+Allow: /assets/icons/
 Allow: /robots.txt
 Allow: /sitemap.xml
 
