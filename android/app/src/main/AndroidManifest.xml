@@ -9,13 +9,10 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
-        <!-- AdMob APPLICATION_ID: hoy es el ID de prueba de Google.
-             Antes de publicar en Play Store: reemplazar por el App ID real de AdMob
-             (mismo valor que plugins.AdMob.appIdAndroid en capacitor.config.json
-             y REAL_APP_ID / DANTE_ADMOB_APP_ID en public/js/danteAds.js). -->
+        <!-- AdMob APPLICATION_ID (producción Android · Dante OS - ICFES) -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713"/>
+            android:value="ca-app-pub-3597677114933435~8597453850"/>
 
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"

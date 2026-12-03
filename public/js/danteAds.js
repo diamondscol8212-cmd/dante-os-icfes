@@ -1,29 +1,12 @@
 /**
  * Anuncios de tienda (AdMob / Play · App Store).
  * En nativo muestra interstitial de Google; en web usa el modal de pausa.
- *
- * ─── PUBLICACIÓN EN TIENDAS ───────────────────────────────────────────
- * 1) Crear app + unidad Interstitial en AdMob (Android e iOS).
- * 2) Sustituir REAL_APP_ID / REAL_INTERSTITIAL_ID abajo (o inyectar
- *    window.DANTE_ADMOB_APP_ID y window.DANTE_ADMOB_INTERSTITIAL antes
- *    de cargar este script).
- * 3) En capacitor.config.json → plugins.AdMob: mismos appId y
- *    initializeForTesting: false.
- * 4) En android/.../AndroidManifest.xml → meta-data APPLICATION_ID
- *    con el App ID real de AdMob.
- * Mientras los IDs sigan siendo los de prueba de Google, initializeForTesting
- * y isTesting quedan en true automáticamente.
+ * Producción: configurado con los IDs reales de AdMob (Android).
  * El plan de pago (DantePlanSala.esPago) omite por completo estos avisos.
- * ──────────────────────────────────────────────────────────────────────
  */
 (function () {
-  // IDs de prueba oficiales de Google (NO publicar así).
-  const TEST_APP = 'ca-app-pub-3940256099942544~3347511713';
-  const TEST_INTERSTITIAL = 'ca-app-pub-3940256099942544/1033173712';
-
-  // >>> REEMPLAZAR por los IDs reales de AdMob antes de publicar <<<
-  const REAL_APP_ID = ''; // ej. 'ca-app-pub-XXXXXXXX~YYYYYYYYYY'
-  const REAL_INTERSTITIAL_ID = ''; // ej. 'ca-app-pub-XXXXXXXX/ZZZZZZZZZZ'
+  const REAL_APP_ID = 'ca-app-pub-3597677114933435~8597453850';
+  const REAL_INTERSTITIAL_ID = 'ca-app-pub-3597677114933435/3780241448';
 
   let listo = false;
   let iniciando = null;
@@ -37,29 +20,18 @@
   }
 
   function idInterstitial() {
-    return String(
-      window.DANTE_ADMOB_INTERSTITIAL
-      || REAL_INTERSTITIAL_ID
-      || TEST_INTERSTITIAL
-    );
+    return String(window.DANTE_ADMOB_INTERSTITIAL || REAL_INTERSTITIAL_ID);
   }
 
   function idApp() {
-    return String(
-      window.DANTE_ADMOB_APP_ID
-      || REAL_APP_ID
-      || TEST_APP
-    );
+    return String(window.DANTE_ADMOB_APP_ID || REAL_APP_ID);
   }
 
   function usandoPrueba() {
     const app = idApp();
     const interstitial = idInterstitial();
-    return !app || !interstitial
-      || app === TEST_APP
-      || interstitial === TEST_INTERSTITIAL
-      || app.indexOf('3940256099942544') >= 0
-      || interstitial.indexOf('3940256099942544') >= 0;
+    if (!app || !interstitial) return false;
+    return app.indexOf('3940256099942544') >= 0 || interstitial.indexOf('3940256099942544') >= 0;
   }
 
   async function plugin() {
