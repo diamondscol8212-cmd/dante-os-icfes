@@ -816,8 +816,8 @@
                               sessionStorage.getItem('dante_is_diagnostic') === 'true';
         const esRepaso = Boolean(urlParams.get('repaso') || this._repasoEnCurso);
 
-        if (!esDiagnostico && !esRepaso && !this._refuerzoArea && window.DanteRecorrido && DanteRecorrido.bloqueado()) {
-          try { localStorage.removeItem('dante_sesion_pausada'); } catch (e) {}
+        const hayPausaActiva = !esRepaso && Boolean(this._pausaReal());
+        if (!esDiagnostico && !esRepaso && !this._refuerzoArea && !hayPausaActiva && window.DanteRecorrido && DanteRecorrido.bloqueado()) {
           this._iniciandoMisionLock = false;
           if (window.DanteRecorrido.pintar) DanteRecorrido.pintar();
           if (window.DanteRecorrido.decirEspera) DanteRecorrido.decirEspera();
