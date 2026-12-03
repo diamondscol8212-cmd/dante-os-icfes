@@ -12,9 +12,9 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" defer></script>
-  <script src="js/danteCacheVersion.js?v=c-1.3.151"></script>
-  <script src="js/danteStudentId.js?v=c-1.3.151"></script>
-  <script src="js/danteTemasRefuerzo.js?v=c-1.3.151"></script>
+  <script src="js/danteCacheVersion.js?v=c-1.3.152"></script>
+  <script src="js/danteStudentId.js?v=c-1.3.152"></script>
+  <script src="js/danteTemasRefuerzo.js?v=c-1.3.152"></script>
   <style>
     :root {
       --perfil-cyan: #7eb8c4;
@@ -493,7 +493,7 @@
       <div class="tr-card">
         <p class="tr-kicker">Estudio dirigido</p>
         <h1 class="tr-title">Temas de refuerzo</h1>
-        <p class="tr-sub">Cuando fallas una pregunta, su subtema queda aquí. Léelo, practica unas pocas ítems y márcalo cuando lo domines.</p>
+        <p class="tr-sub">Cuando fallas una pregunta, su subtema queda aquí. Léelo, practica unas pocas preguntas y márcalo cuando lo domines.</p>
       </div>
       <div class="tr-card">
         <h2 class="tr-sec-h">Pendientes</h2>
@@ -549,7 +549,7 @@
         </div>
       </div>
     </section>
-    <p class="tr-foot-ver"><span id="badgeDanteVersion">c-1.3.151</span></p>
+    <p class="tr-foot-ver"><span id="badgeDanteVersion">c-1.3.152</span></p>
   </main>
 
   <script>
@@ -618,7 +618,7 @@
         var corte = s.slice(0, max);
         var p = Math.max(corte.lastIndexOf('. '), corte.lastIndexOf('; '));
         if (p > 50) return corte.slice(0, p + 1);
-        return corte.replace(/\s+\S*$/, '') + '…';
+        return s;
       }
 
       function sinPrefijo(s) {
@@ -672,13 +672,13 @@
         }
         if (!razon) razon = ex.errorTipico || (tema && tema.errorTipico) || ex.trampaClave || (tema && tema.trampaClave) || '';
         if (elegida && elegida !== correcta) {
-          var txtE = fallo.textoElegida ? ' («' + recortar(textoOp(fallo.textoElegida), 40) + '»)' : '';
+          var txtE = fallo.textoElegida ? ' («' + textoOp(fallo.textoElegida).replace(/[.\s]+$/, '') + '»)' : '';
           lineas.push(['Fallaste porque', 'marcaste ' + elegida + txtE + '. ' + (razon ? recortar(razon, 150) : 'Esa opción no cumple lo que pide el enunciado.')]);
         } else {
           lineas.push(['Este tema aparece porque', 'fallaste una pregunta relacionada. ' + (razon ? recortar(razon, 150) : '')]);
         }
         if (correcta) {
-          var txtC = fallo.textoCorrecta ? ' («' + recortar(textoOp(fallo.textoCorrecta), 60) + '»)' : '';
+          var txtC = fallo.textoCorrecta ? ' («' + textoOp(fallo.textoCorrecta).replace(/[.\s]+$/, '') + '»)' : '';
           lineas.push(['La correcta es', correcta + txtC + '.']);
         }
         var regla = ex.reglaRapida || (tema && tema.reglaRapida) || '';
@@ -748,7 +748,7 @@
           html += '<p><strong>Concepto:</strong> ' + escapeHtml(conceptoTxt) + '</p>';
         }
         if (Array.isArray(ex.distractores) && ex.distractores.length) {
-          html += '<p class="tr-sub" style="margin:.65rem 0 .35rem">Distractores</p><ul>';
+          html += '<p class="tr-sub" style="margin:.65rem 0 .35rem">Opciones incorrectas</p><ul>';
           ex.distractores.forEach(function (d) {
             if (!d) return;
             var linea = d.siElegiste
