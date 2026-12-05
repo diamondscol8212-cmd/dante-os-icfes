@@ -405,16 +405,27 @@
         this.misionData.isFirstSession = false;
       }
 
-      // Erradicación obligatoria de Reactivos Duplicados por Set de identificadores únicos (item.id)
+      // Erradicación obligatoria de Reactivos Duplicados por id y, en simulacro, por enunciado/plantilla.
       const poolReactivos = Array.isArray(this.misionData.reactivos) ? this.misionData.reactivos : [];
       const totalLimite = this.misionData.isDiagnostic ? 10 : (poolReactivos.length || 10);
       const reactivosUnicos = [];
       const idsVistos = new Set();
+      const enunciadosVistos = new Set();
+      const plantillasVistas = new Set();
+      const esSimDedup = Boolean(this.misionData && this.misionData.esSimulacro);
       for (const item of poolReactivos) {
-        if (item && item.id && !idsVistos.has(item.id)) {
-          idsVistos.add(item.id);
-          reactivosUnicos.push(item);
+        if (!item || !item.id || idsVistos.has(item.id)) continue;
+        if (esSimDedup) {
+          const enun = String(item.enunciado || item.pregunta_texto || item.texto || '')
+            .replace(/\s+/g, ' ').trim().toLowerCase();
+          const plant = enun.replace(/\d+([.,]\d+)?/g, '#').replace(/\s+/g, ' ').trim();
+          if (enun && enunciadosVistos.has(enun)) continue;
+          if (plant && plantillasVistas.has(plant)) continue;
+          if (enun) enunciadosVistos.add(enun);
+          if (plant) plantillasVistas.add(plant);
         }
+        idsVistos.add(item.id);
+        reactivosUnicos.push(item);
         if (reactivosUnicos.length === totalLimite) break;
       }
       if (window.DanteHubEngine) window.DanteHubEngine._refuerzoArea = null;

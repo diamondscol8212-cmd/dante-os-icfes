@@ -50,6 +50,17 @@ function sirveParaCuaderno(item) {
   return Boolean(areaDe(item));
 }
 
+function claveEnunciado(item) {
+  return String((item && (item.enunciado || item.pregunta_texto || item.texto)) || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function clavePlantilla(item) {
+  return claveEnunciado(item).replace(/\d+([.,]\d+)?/g, '#').replace(/\s+/g, ' ').trim();
+}
+
 export function armarCuadernillo(semilla) {
   const porArea = {};
   BANCO_COMPLETO.filter(sirveParaCuaderno).forEach((item) => {
@@ -58,16 +69,34 @@ export function armarCuadernillo(semilla) {
     porArea[area].push(item);
   });
   const usados = new Set();
+  const enunciados = new Set();
+  const plantillas = new Set();
   const reactivos = [];
   PLAN_CUADERNO.forEach((paso, indice) => {
-    const libres = (porArea[paso.area] || []).filter((item) => item && item.id && !usados.has(item.id));
+    const libres = (porArea[paso.area] || []).filter((item) => {
+      if (!item || !item.id || usados.has(item.id)) return false;
+      const enun = claveEnunciado(item);
+      const plant = clavePlantilla(item);
+      if (!enun || enunciados.has(enun) || (plant && plantillas.has(plant))) return false;
+      return true;
+    });
     // Simulacro oficial: prioriza banco escrito; generados solo si no alcanza el cupo del área.
+    // Además excluye el mismo enunciado o la misma plantilla (clones con otros números).
     const bolsa = mezclar(libres.filter(esEscrito), (Number(semilla) || 1) + indice * 17)
       .concat(mezclar(libres.filter((item) => !esEscrito(item)), (Number(semilla) || 1) + indice * 31));
-    bolsa.slice(0, paso.n).forEach((item) => {
+    let tomados = 0;
+    for (let i = 0; i < bolsa.length && tomados < paso.n; i += 1) {
+      const item = bolsa[i];
+      const enun = claveEnunciado(item);
+      const plant = clavePlantilla(item);
+      if (!item || !item.id || usados.has(item.id)) continue;
+      if (!enun || enunciados.has(enun) || (plant && plantillas.has(plant))) continue;
       usados.add(item.id);
+      enunciados.add(enun);
+      if (plant) plantillas.add(plant);
       reactivos.push(item);
-    });
+      tomados += 1;
+    }
   });
   if (reactivos.length !== PLAN_CUADERNO.reduce((suma, paso) => suma + paso.n, 0)) return null;
   return reactivos;

@@ -8,7 +8,7 @@
  */
 
 const params = new URL(location).searchParams;
-const BUILD_VERSION = params.get('v') || 'v23.1.152';
+const BUILD_VERSION = params.get('v') || 'v23.1.153';
 
 const CACHE_NAME_STATIC = `dante-os-static-${BUILD_VERSION}`;
 const CACHE_NAME_DYNAMIC = `dante-os-dynamic-${BUILD_VERSION}`;

@@ -312,8 +312,15 @@
 
   function alcanza(lista) {
     const cuentas = {};
+    const vistos = {};
     (lista || []).filter(esSaber).forEach((item) => {
       const area = areaDe(item);
+      if (!area) return;
+      const plant = clavePlantilla(item) || claveEnunciado(item);
+      if (!plant) return;
+      if (!vistos[area]) vistos[area] = new Set();
+      if (vistos[area].has(plant)) return;
+      vistos[area].add(plant);
       cuentas[area] = (cuentas[area] || 0) + 1;
     });
     const falta = {};
@@ -337,6 +344,19 @@
     return !/_gen_/.test(String((item && item.id) || ''));
   }
 
+  /** Enunciado normalizado: evita dos IDs con el mismo texto. */
+  function claveEnunciado(item) {
+    return String((item && (item.enunciado || item.pregunta_texto || item.texto)) || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  /** Plantilla sin números: evita clones del mismo ejercicio con otros datos. */
+  function clavePlantilla(item) {
+    return claveEnunciado(item).replace(/\d+([.,]\d+)?/g, '#').replace(/\s+/g, ' ').trim();
+  }
+
   function armar(banco, semilla) {
     const porArea = {};
     banco.filter(esSaber).forEach((item) => {
@@ -345,18 +365,35 @@
       porArea[area].push(item);
     });
     const usados = new Set();
+    const enunciados = new Set();
+    const plantillas = new Set();
     const reactivos = [];
     const ids = [];
     for (const paso of PLAN) {
-      const libres = (porArea[paso.area] || []).filter((item) => item && item.id && !usados.has(item.id));
+      const libres = (porArea[paso.area] || []).filter((item) => {
+        if (!item || !item.id || usados.has(item.id)) return false;
+        const enun = claveEnunciado(item);
+        const plant = clavePlantilla(item);
+        if (!enun || enunciados.has(enun) || (plant && plantillas.has(plant))) return false;
+        return true;
+      });
       const bolsa = mezclar(libres.filter(esEscrito), semilla + reactivos.length * 17)
         .concat(mezclar(libres.filter((item) => !esEscrito(item)), semilla + reactivos.length * 31));
-      if (bolsa.length < paso.n) return null;
-      bolsa.slice(0, paso.n).forEach((item) => {
+      let tomados = 0;
+      for (let i = 0; i < bolsa.length && tomados < paso.n; i++) {
+        const item = bolsa[i];
+        const enun = claveEnunciado(item);
+        const plant = clavePlantilla(item);
+        if (!item || !item.id || usados.has(item.id)) continue;
+        if (!enun || enunciados.has(enun) || (plant && plantillas.has(plant))) continue;
         usados.add(item.id);
+        enunciados.add(enun);
+        if (plant) plantillas.add(plant);
         ids.push(item.id);
         reactivos.push(copiarItem(item));
-      });
+        tomados += 1;
+      }
+      if (tomados < paso.n) return null;
     }
     return { ids, reactivos };
   }
@@ -828,6 +865,30 @@
   async function abrir() {
     let dato = leer();
     if (dato && dato.estado === 'abierto') {
+      // Si el servidor tiene el mismo cuadernillo con IDs reparados, úsalos (sin perder índice/respuestas).
+      try {
+        const { studentId, email, token } = identidad();
+        if (studentId || email) {
+          const q = new URLSearchParams();
+          if (studentId) q.set('estudiante', studentId);
+          if (email) q.set('email', email);
+          const headers = {};
+          if (token) headers.Authorization = 'Bearer ' + token;
+          const resp = await fetch('/api/dante/simulacro/ultimo?' + q.toString(), {
+            credentials: 'include',
+            headers
+          });
+          if (resp.ok) {
+            const json = await resp.json();
+            const chk = json && json.abierto;
+            if (chk && chk.id === dato.id && Array.isArray(chk.ids) && chk.ids.length === TOTAL) {
+              dato.ids = chk.ids.slice();
+              delete dato.reactivos;
+              guardar(dato);
+            }
+          }
+        }
+      } catch (eSyncIds) {}
       const lista = await banco();
       await montarDesdeDato(dato, lista);
       return;
