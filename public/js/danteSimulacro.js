@@ -184,6 +184,101 @@
     guardar(dato);
   }
 
+  function colisionesRestantes(ids, itemsPorId, desde) {
+    const start = Math.max(0, Number(desde) || 0);
+    const vistosEn = new Set();
+    const vistosPl = new Set();
+    let col = 0;
+    (ids || []).forEach((id, i) => {
+      const item = itemsPorId.get(String(id));
+      if (!item) { if (i >= start) col += 1; return; }
+      const enun = claveEnunciado(item);
+      const plant = clavePlantilla(item);
+      if (i < start) {
+        if (enun) vistosEn.add(enun);
+        if (plant) vistosPl.add(plant);
+        return;
+      }
+      if (!enun || vistosEn.has(enun) || (plant && vistosPl.has(plant))) {
+        col += 1;
+        return;
+      }
+      vistosEn.add(enun);
+      if (plant) vistosPl.add(plant);
+    });
+    return col;
+  }
+
+  function repararIdsRestantes(ids, lista, desde) {
+    const start = Math.max(0, Number(desde) || 0);
+    const mapa = mapaBanco(lista || []);
+    const kept = (ids || []).slice(0, start);
+    const usadosId = new Set(kept.map(String));
+    const usadosEn = new Set();
+    const usadosPl = new Set();
+    kept.forEach((id) => {
+      const item = mapa.get(String(id));
+      if (!item) return;
+      const enun = claveEnunciado(item);
+      const plant = clavePlantilla(item);
+      if (enun) usadosEn.add(enun);
+      if (plant) usadosPl.add(plant);
+    });
+    let cursor = 0;
+    const resto = [];
+    PLAN.forEach((paso) => {
+      const fin = cursor + paso.n;
+      const ya = Math.max(0, Math.min(start, fin) - cursor);
+      const falta = paso.n - ya;
+      if (falta > 0) resto.push({ area: paso.area, n: falta });
+      cursor = fin;
+    });
+    const nuevos = kept.slice();
+    for (let r = 0; r < resto.length; r++) {
+      const paso = resto[r];
+      const bolsa = (lista || []).filter((item) => {
+        if (!item || !item.id || !esSaber(item) || areaDe(item) !== paso.area) return false;
+        if (usadosId.has(String(item.id))) return false;
+        const enun = claveEnunciado(item);
+        const plant = clavePlantilla(item);
+        if (!enun || usadosEn.has(enun) || (plant && usadosPl.has(plant))) return false;
+        return true;
+      });
+      const mezclada = mezclar(bolsa.filter(esEscrito), (Date.now() + r * 17) >>> 0)
+        .concat(mezclar(bolsa.filter((item) => !esEscrito(item)), (Date.now() + r * 31) >>> 0));
+      let tomados = 0;
+      for (let i = 0; i < mezclada.length && tomados < paso.n; i++) {
+        const item = mezclada[i];
+        const enun = claveEnunciado(item);
+        const plant = clavePlantilla(item);
+        if (!item || usadosId.has(String(item.id))) continue;
+        if (!enun || usadosEn.has(enun) || (plant && usadosPl.has(plant))) continue;
+        usadosId.add(String(item.id));
+        usadosEn.add(enun);
+        if (plant) usadosPl.add(plant);
+        nuevos.push(item.id);
+        tomados += 1;
+      }
+      if (tomados < paso.n) return null;
+    }
+    return nuevos.length === TOTAL ? nuevos : null;
+  }
+
+  async function sanarDatoAbierto(dato, listaOpcional) {
+    if (!dato || dato.estado !== 'abierto' || !Array.isArray(dato.ids) || dato.ids.length !== TOTAL) return dato;
+    const lista = listaOpcional || await banco();
+    const mapa = mapaBanco(lista);
+    const desde = Math.max(0, Number(dato.indice) || 0);
+    if (colisionesRestantes(dato.ids, mapa, desde) === 0) return dato;
+    const reparados = repararIdsRestantes(dato.ids, lista, desde);
+    if (!reparados) return dato;
+    dato.ids = reparados;
+    delete dato.reactivos;
+    dato.reparadoUnicos = true;
+    guardar(dato);
+    return dato;
+  }
+
   let syncCheckpointEnCurso = false;
   async function enviarCheckpoint(dato) {
     if (!dato || dato.estado !== 'abierto' || syncCheckpointEnCurso) return;
@@ -191,6 +286,39 @@
     if (!studentId && !email) return;
     syncCheckpointEnCurso = true;
     try {
+      // Nunca reenviar un cuadernillo con clones en lo que falta: sana antes o toma el de la nube.
+      const lista = await banco();
+      const mapa = mapaBanco(lista);
+      let ids = Array.isArray(dato.ids) ? dato.ids.slice() : [];
+      const desde = Math.max(0, Number(dato.indice) || 0);
+      if (ids.length === TOTAL && colisionesRestantes(ids, mapa, desde) > 0) {
+        try {
+          const q = new URLSearchParams();
+          if (studentId) q.set('estudiante', studentId);
+          if (email) q.set('email', email);
+          const headers = {};
+          if (token) headers.Authorization = 'Bearer ' + token;
+          const resp = await fetch('/api/dante/simulacro/ultimo?' + q.toString(), {
+            credentials: 'include',
+            headers
+          });
+          if (resp.ok) {
+            const json = await resp.json();
+            const chk = json && json.abierto;
+            if (chk && chk.id === dato.id && Array.isArray(chk.ids) && chk.ids.length === TOTAL
+              && colisionesRestantes(chk.ids, mapa, desde) === 0) {
+              ids = chk.ids.slice();
+              dato.ids = ids;
+              delete dato.reactivos;
+              guardar(dato);
+            }
+          }
+        } catch (ePull) {}
+        if (colisionesRestantes(ids, mapa, desde) > 0) {
+          const sano = await sanarDatoAbierto(dato, lista);
+          ids = (sano && sano.ids) || ids;
+        }
+      }
       const headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = 'Bearer ' + token;
       if (studentId) headers['x-student-id'] = studentId;
@@ -206,7 +334,7 @@
           indice: dato.indice,
           restanteMs: dato.restanteMs,
           respuestas: dato.respuestas || [],
-          ids: dato.ids || []
+          ids: ids
         })
       });
     } catch (e) {}
@@ -865,7 +993,10 @@
   async function abrir() {
     let dato = leer();
     if (dato && dato.estado === 'abierto') {
-      // Si el servidor tiene el mismo cuadernillo con IDs reparados, úsalos (sin perder índice/respuestas).
+      const lista = await banco();
+      const mapa = mapaBanco(lista);
+      const desde = Math.max(0, Number(dato.indice) || 0);
+      // Preferir el cuadernillo de la nube si está más sano (sin clones en lo que falta).
       try {
         const { studentId, email, token } = identidad();
         if (studentId || email) {
@@ -882,14 +1013,19 @@
             const json = await resp.json();
             const chk = json && json.abierto;
             if (chk && chk.id === dato.id && Array.isArray(chk.ids) && chk.ids.length === TOTAL) {
-              dato.ids = chk.ids.slice();
-              delete dato.reactivos;
-              guardar(dato);
+              const localCol = colisionesRestantes(dato.ids || [], mapa, desde);
+              const nubeCol = colisionesRestantes(chk.ids, mapa, desde);
+              // Toma la nube si está igual o más sana (evita que el celular vuelva a subir clones).
+              if (nubeCol <= localCol) {
+                dato.ids = chk.ids.slice();
+                delete dato.reactivos;
+                guardar(dato);
+              }
             }
           }
         }
       } catch (eSyncIds) {}
-      const lista = await banco();
+      dato = await sanarDatoAbierto(dato, lista);
       await montarDesdeDato(dato, lista);
       return;
     }
@@ -901,20 +1037,36 @@
   }
 
   function alEntrar(ws) {
-    const dato = leer();
-    if (!dato || !ws) return;
-    if (Array.isArray(dato.respuestas) && dato.respuestas.length && (!ws.respuestasSesionActiva || !ws.respuestasSesionActiva.length)) {
-      ws.respuestasSesionActiva = dato.respuestas.slice();
+    const dato0 = leer();
+    if (!dato0 || !ws) return;
+    if (Array.isArray(dato0.respuestas) && dato0.respuestas.length && (!ws.respuestasSesionActiva || !ws.respuestasSesionActiva.length)) {
+      ws.respuestasSesionActiva = dato0.respuestas.slice();
     }
     document.documentElement.classList.add('sim-sin-pista');
     document.documentElement.classList.remove('diag-sin-pista');
-    if (dato.pausado_en) {
-      dato.pausado_en = null;
-      guardar(dato);
+    if (dato0.pausado_en) {
+      dato0.pausado_en = null;
+      guardar(dato0);
     }
     arrancarReloj();
-    // Checkpoint ligero al entrar (por si el dispositivo se cierra después).
-    enviarCheckpoint(dato);
+    // Sana clones del tramo restante y sincroniza checkpoint sin pisar un cuadernillo bueno.
+    Promise.resolve().then(async () => {
+      let dato = leer();
+      if (!dato || dato.estado !== 'abierto') return;
+      const lista = await banco();
+      const antes = JSON.stringify(dato.ids || []);
+      dato = await sanarDatoAbierto(dato, lista);
+      if (JSON.stringify(dato.ids || []) !== antes) {
+        const mapa = mapaBanco(lista);
+        const reactivos = (dato.ids || []).map((id) => mapa.get(String(id))).filter(Boolean);
+        if (reactivos.length === TOTAL && ws.misionData && ws.misionData.esSimulacro) {
+          ws.misionData.reactivos = reactivos;
+          ws.misionData.totalReactivos = TOTAL;
+          if (typeof ws.renderizarReactivoActual === 'function') ws.renderizarReactivoActual();
+        }
+      }
+      enviarCheckpoint(dato);
+    });
   }
 
   window.DanteSimulacro = {
